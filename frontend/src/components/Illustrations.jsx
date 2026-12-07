@@ -5,23 +5,24 @@
  */
 
 const C = {
-  ink: "#0e2444",
-  blue: "#1a64db",
-  blueDeep: "#124bb0",
-  blueSoft: "#bed6ff",
-  blueWash: "#e7f0ff",
-  teal: "#0ea5a4",
-  tealSoft: "#c7f0ef",
+  ink: "#1c335e",
+  blue: "#2261e2",
+  blueDeep: "#1748b8",
+  blueSoft: "#c7daf6",
+  blueWash: "#eef5ff",
+  teal: "#18bfe0",
+  tealSoft: "#d9f2f7",
+  periwinkle: "#9cb3d6",
   green: "#10b981",
   greenWash: "#d9f7ea",
   amber: "#f5a524",
-  skin: "#f6c9a8",
-  skinDeep: "#e0a079",
-  hair: "#3d2b1f",
-  hairAlt: "#6b4423",
+  skin: "#f7dfd2",
+  skinDeep: "#e6bfa8",
+  hair: "#1e293b",
+  hairAlt: "#334155",
   white: "#ffffff",
-  paper: "#f4f8ff",
-  line: "#9fb6d8",
+  paper: "#f3f7fd",
+  line: "#cbd8ea",
 };
 
 /* ---------- shared bits ---------- */
@@ -92,49 +93,136 @@ function ShieldMark({ x = 0, y = 0, s = 1, tone = C.blue, glyph = "check" }) {
   );
 }
 
-/* ---------- 1. Hero: family + city skyline ---------- */
+/* ---------- 1. Hero: hand-drawn style happy family in park + city skyline ---------- */
 
 export function HeroFamily({ className = "", style }) {
   return (
-    <svg viewBox="0 0 520 300" className={className} style={style} role="img" aria-label="A family protected by Ek Insurance health cover">
-      <Blob cx={260} cy={185} rx={245} ry={105} fill={C.blueWash} />
-      {/* skyline */}
-      <g opacity="0.55">
-        <rect x="18" y="128" width="46" height="110" rx="4" fill={C.blueSoft} />
-        <rect x="70" y="98" width="38" height="140" rx="4" fill="#d6e6ff" />
-        <rect x="114" y="140" width="34" height="98" rx="4" fill={C.blueSoft} />
-        <rect x="392" y="116" width="42" height="122" rx="4" fill="#d6e6ff" />
-        <rect x="440" y="146" width="44" height="92" rx="4" fill={C.blueSoft} />
-        {[0, 1, 2, 3].map((r) =>
-          [0, 1].map((c) => (
-            <rect key={`a${r}${c}`} x={28 + c * 18} y={140 + r * 22} width="10" height="12" rx="2" fill={C.white} opacity="0.85" />
-          ))
-        )}
-        {[0, 1, 2, 3, 4].map((r) =>
-          [0, 1].map((c) => (
-            <rect key={`b${r}${c}`} x={78 + c * 16} y={110 + r * 22} width="9" height="12" rx="2" fill={C.white} opacity="0.85" />
-          ))
-        )}
-        {[0, 1, 2, 3].map((r) =>
-          [0, 1].map((c) => (
-            <rect key={`c${r}${c}`} x={400 + c * 17} y={128 + r * 22} width="10" height="12" rx="2" fill={C.white} opacity="0.85" />
-          ))
-        )}
+    <svg viewBox="0 0 760 225" className={className} style={style} role="img" aria-label="We cover everyone in our happy family — Ek Insurance">
+      {/* soft sky wash */}
+      <ellipse cx="380" cy="140" rx="360" ry="78" fill="#f1f7fd" opacity="0.85" />
+
+      {/* faint clouds */}
+      <g stroke="#d3deed" strokeWidth="1.2" fill="#ffffff" fillOpacity="0.7">
+        <path d="M122 52 Q128 42 138 45 Q146 37 157 44 Q166 44 168 52 Z" />
+        <path d="M236 42 Q242 34 250 37 Q256 31 264 37 Q270 37 272 42 Z" />
+        <path d="M402 44 Q409 35 418 38 Q425 32 434 38 Q442 38 444 44 Z" />
       </g>
-      {/* ground */}
-      <path d="M0 238 H520" stroke={C.blueSoft} strokeWidth="3" />
-      {/* protective arc, behind the family */}
-      <path d="M112 236 Q262 40 412 236" stroke={C.blue} strokeWidth="3" strokeDasharray="10 10" fill="none" opacity="0.4" />
-      <ShieldMark x={262} y={74} s={0.95} tone={C.blue} glyph="heart" />
-      {/* family */}
-      <Person x={176} y={150} scale={1.05} shirt={C.blue} hairStyle="short" />
-      <Person x={246} y={152} scale={1.0} shirt={C.teal} hair={C.hairAlt} hairStyle="long" />
-      <Person x={310} y={182} scale={0.62} shirt={C.amber} hair={C.hairAlt} hairStyle="short" />
-      <Person x={354} y={188} scale={0.52} shirt="#8b5cf6" hairStyle="bun" />
-      {/* sparkles */}
-      <circle cx="150" cy="106" r="4" fill={C.teal} opacity="0.7" />
-      <circle cx="372" cy="94" r="5" fill={C.amber} opacity="0.8" />
-      <circle cx="418" cy="160" r="3.5" fill={C.blue} opacity="0.6" />
+
+      {/* faint line-art city skyline */}
+      <g stroke="#cbd7e6" strokeWidth="1.2" fill="none">
+        <rect x="24" y="138" width="24" height="58" />
+        <rect x="52" y="116" width="28" height="80" />
+        <rect x="84" y="132" width="20" height="64" />
+        <rect x="246" y="124" width="26" height="72" />
+        <rect x="276" y="110" width="30" height="86" />
+        <rect x="478" y="118" width="28" height="78" />
+        <rect x="510" y="134" width="24" height="62" />
+        <rect x="538" y="122" width="28" height="74" />
+        {[0, 1, 2, 3].map((i) => (
+          <g key={`win-${i}`}>
+            <line x1="58" y1={126 + i * 14} x2="74" y2={126 + i * 14} />
+            <line x1="282" y1={120 + i * 14} x2="300" y2={120 + i * 14} />
+            <line x1="484" y1={128 + i * 14} x2="500" y2={128 + i * 14} />
+          </g>
+        ))}
+      </g>
+
+      {/* ground line */}
+      <path d="M10 196 H585" stroke="#cfe0f2" strokeWidth="1.8" strokeLinecap="round" />
+
+      {/* Park bench behind senior couple */}
+      <g stroke="#8da2bf" strokeWidth="1.6" fill="#d7e4f2">
+        <rect x="378" y="128" width="128" height="8" rx="2" />
+        <rect x="378" y="140" width="128" height="8" rx="2" />
+        <rect x="374" y="154" width="136" height="7" rx="2" fill="#b8cae0" />
+        <line x1="386" y1="126" x2="386" y2="195" strokeWidth="2.4" />
+        <line x1="498" y1="126" x2="498" y2="195" strokeWidth="2.4" />
+      </g>
+
+      {/* Striped rainbow playground arch */}
+      <g>
+        <path d="M114 196 C122 108, 224 108, 232 196" fill="none" stroke="#1e355e" strokeWidth="1.5" />
+        <path d="M122 196 C130 116, 216 116, 224 196" fill="none" stroke="#a6c4e2" strokeWidth="3.5" />
+        <path d="M130 196 C138 124, 208 124, 216 196" fill="none" stroke="#dff4f7" strokeWidth="3.5" />
+        <path d="M138 196 C146 132, 200 132, 208 196" fill="none" stroke="#b6cde8" strokeWidth="3.2" />
+        <path d="M146 196 C154 140, 192 140, 200 196" fill="none" stroke="#1e355e" strokeWidth="1.2" />
+      </g>
+
+      {/* 1. Mom with handbag on left */}
+      <g transform="translate(86, 92)" stroke={C.ink} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
+        {/* legs */}
+        <path d="M-4 54 L-5 98 M4 54 L3 98" strokeWidth="5.5" stroke="#1f2937" />
+        {/* shirt */}
+        <path d="M-10 22 Q0 18 10 22 L12 56 Q0 58 -11 56 Z" fill="#ffffff" />
+        {/* handbag */}
+        <rect x="-15" y="42" width="22" height="17" rx="2.5" fill={C.tealSoft} />
+        <path d="M-9 42 Q-4 32 1 42" fill="none" />
+        {/* arm */}
+        <path d="M6 25 L20 34 L25 32" fill="none" />
+        {/* head & long dark hair */}
+        <circle cx="0" cy="8" r="9.5" fill={C.skin} />
+        <path d="M-10 12 Q-12 -5 0 -5 Q10 -4 8 6 Q2 1 0 3 Q-3 14 -6 22 Z" fill={C.hair} />
+      </g>
+
+      {/* 2. Baby sitting cheerfully on rainbow arch */}
+      <g transform="translate(196, 114)" stroke={C.ink} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M-16 -10 L-22 -20 M14 -8 L22 -18" fill="none" />
+        <path d="M-13 0 Q0 -6 12 0 L10 18 Q0 22 -12 18 Z" fill="#ffffff" />
+        <path d="M-12 14 Q0 23 11 14 L8 25 Q0 29 -9 25 Z" fill={C.tealSoft} />
+        <path d="M-11 23 L-17 31 M9 23 L16 30" fill="none" strokeWidth="4" stroke={C.skin} />
+        <circle cx="-1" cy="-12" r="11.5" fill={C.skin} />
+        <path d="M-12 -14 Q-10 -27 2 -25 Q11 -24 10 -15 Q4 -20 -4 -17 Z" fill={C.hair} />
+        <circle cx="-4" cy="-12" r="1" fill={C.ink} />
+        <circle cx="3" cy="-12" r="1" fill={C.ink} />
+        <path d="M-3 -7 Q0 -4 4 -7" fill="none" />
+      </g>
+
+      {/* 3. Little girl holding dad's hand */}
+      <g transform="translate(274, 128)" stroke={C.ink} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M-4 36 L-8 66 M5 36 L11 66" fill="none" strokeWidth="3.6" stroke={C.skin} />
+        <path d="M-10 10 L10 10 L15 40 Q0 44 -14 40 Z" fill={C.tealSoft} />
+        <path d="M-10 14 L-20 26 M9 14 L22 2" fill="none" />
+        <circle cx="0" cy="-2" r="9" fill={C.skin} />
+        <path d="M-11 8 Q-12 -13 0 -13 Q9 -13 8 -4 Q2 -8 -5 -2 L-9 14 Z" fill={C.hair} />
+      </g>
+
+      {/* 4. Dad with beard leaning warmly toward daughter */}
+      <g transform="translate(318, 86)" stroke={C.ink} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M-4 58 L-9 108 M7 58 L14 108" fill="none" strokeWidth="6.5" stroke="#1f2937" />
+        <path d="M-12 20 Q0 14 14 20 L17 60 Q0 64 -11 60 Z" fill={C.periwinkle} />
+        <path d="M-9 26 L-22 44" fill="none" />
+        <circle cx="-2" cy="4" r="10.5" fill={C.skin} />
+        <path d="M-12 2 Q-12 -11 1 -11 Q12 -11 10 2 Q4 -5 -4 -4 Z" fill={C.hair} />
+        <path d="M-11 6 Q-6 18 2 14 Q6 10 4 6 Z" fill={C.hair} />
+      </g>
+
+      {/* 5. Senior couple walking happily */}
+      <g transform="translate(414, 90)" stroke={C.ink} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        {/* Grandfather */}
+        <path d="M-6 54 L-12 103 M6 54 L14 103" fill="none" strokeWidth="6.5" stroke="#d9e8f5" />
+        <path d="M-13 18 Q0 13 13 18 L15 56 Q0 60 -13 56 Z" fill={C.periwinkle} />
+        <circle cx="0" cy="4" r="10" fill={C.skin} />
+        <path d="M-10 3 Q-11 -9 2 -9 Q11 -9 9 2 Z" fill={C.hairAlt} />
+        <circle cx="3" cy="3" r="3" fill="none" strokeWidth="1.1" />
+        {/* Grandmother */}
+        <g transform="translate(36, 4)">
+          <path d="M-5 50 L-10 99 M5 50 L12 99" fill="none" strokeWidth="6" stroke="#dff4f7" />
+          <path d="M-12 16 Q0 11 12 16 L14 52 Q0 56 -12 52 Z" fill={C.tealSoft} />
+          <circle cx="0" cy="2" r="9.5" fill={C.skin} />
+          <path d="M-10 8 Q-11 -10 1 -10 Q10 -10 9 4 Z" fill={C.hair} />
+        </g>
+      </g>
+
+      {/* Curved arrow + handwritten callout */}
+      <path d="M482 145 Q516 154 544 134" fill="none" stroke="#1f4788" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M534 132 L546 133 L541 144" fill="none" stroke="#1f4788" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+
+      <g transform="translate(556, 86)" fill="#1f4788" fontFamily="'Segoe Print', 'Comic Sans MS', cursive, sans-serif" fontWeight="700">
+        <text x="0" y="0" fontSize="20">We cover everyone in</text>
+        <text x="0" y="28" fontSize="20" opacity="0.55">Your</text>
+        <line x1="-2" y1="22" x2="48" y2="22" stroke="#1f4788" strokeWidth="2.2" />
+        <text x="56" y="28" fontSize="20">Our happy Family</text>
+      </g>
     </svg>
   );
 }

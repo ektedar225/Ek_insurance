@@ -52,7 +52,7 @@ export default function LandingQuotePage({ quoteParams, setQuoteParams, onGetQuo
             <ShieldCheck size={14} /> Transparent premiums · Grounded AI
           </span>
           <h1 className="hero-title">
-            Secure Health Cover
+            Ek Health Cover
             <br />
             from just <span className="accent">₹15 Per Day!*</span>
           </h1>
