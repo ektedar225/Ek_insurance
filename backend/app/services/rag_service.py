@@ -290,6 +290,41 @@ def _normalize_spaces(text: str) -> str:
     return text.translate(_UNICODE_SPACES).strip()
 
 
+# Shortest reply that can plausibly carry a grounded answer plus its citation.
+_MIN_ANSWER_CHARS = 40
+
+
+# Brief section 3.9: "The question asks whether a specific claim will be paid ->
+# explain the rules that apply, but say that a claims officer decides. Do not
+# predict the outcome."
+_CLAIM_OUTCOME_RE = re.compile(
+    # "will my claim (definitely/really/surely) be paid|approved|settled|rejected",
+    # including "going to be approved". Up to three filler words are allowed
+    # between the noun and the verb so adverbs do not defeat the check.
+    r"\bclaim\b(?:\W+\w+){0,3}?\W+(?:be\s+)?(?:paid|approved|settled|rejected|denied|covered)"
+    r"|\b(?:definitely|certainly|surely)\s+pay"
+    r"|\bguarantee\w*\b(?:\W+\w+){0,4}?\W+claim"
+    r"|\bclaim\b(?:\W+\w+){0,4}?\W+guarantee"
+    r"|\bam\s+i\s+(?:covered|going\s+to\s+be\s+paid)"
+    r"|\bwill\s+(?:you|ek\s+insurance|secureshield)\s+pay",
+    re.I,
+)
+
+_CLAIMS_OFFICER_NOTE = (
+    "No plan can promise that a claim will be paid. An authorized Claims Officer "
+    "decides each claim against the policy wording in force on the policy start "
+    "date, the waiting periods and exclusions that apply, and the documents "
+    "submitted with the claim. I cannot predict the outcome."
+)
+
+
+def _is_usable_answer(text: str) -> bool:
+    """Reject truncated or empty model output so it never reaches the customer."""
+    if not text or len(text) < _MIN_ANSWER_CHARS:
+        return False
+    return len(text.split()) >= 6
+
+
 async def ask_knowledge(
     db: Session,
     question: str,
@@ -386,7 +421,13 @@ async def ask_knowledge(
     if not top_hits or top_hits[0][0] < 0.65:
         latency_ms = int((time.perf_counter() - start_ms) * 1000)
         resp = {
-            "answer": "The approved Ek Insurance documents do not cover this question. I cannot guess beyond approved wording. Would you like me to forward this question to Ek Insurance Customer Care?",
+            "answer": (
+                _CLAIMS_OFFICER_NOTE
+                + " To check the rules for your own policy, ask about waiting periods, "
+                "exclusions or the claims procedure and I will quote the approved wording."
+                if _CLAIM_OUTCOME_RE.search(question)
+                else "The approved Ek Insurance documents do not cover this question. I cannot guess beyond approved wording. Would you like me to forward this question to Ek Insurance Customer Care?"
+            ),
             "confidence": "LOW",
             "sources": [],
             "followUpRequired": True,
@@ -436,7 +477,12 @@ async def ask_knowledge(
             simulate_offline=simulate_offline,
         )
         if llm_answer:
-            answer_text = _normalize_spaces(llm_answer)
+            candidate = _normalize_spaces(llm_answer)
+            # A model can return a truncated fragment ("The"). Such an answer is
+            # not grounded in anything, so discard it and synthesize from the
+            # retrieved text instead of showing a stub to the customer.
+            if _is_usable_answer(candidate):
+                answer_text = candidate
     except Exception:
         # Friendly deterministic grounded fallback when LLM is offline or unavailable
         answer_text = None
@@ -450,8 +496,8 @@ async def ask_knowledge(
             if extra:
                 answer_text = f"{answer_text} {extra[0]}"
 
-    if any(w in q_lower for w in ("definitely pay", "will my claim be paid", "guaranteed")):
-        answer_text += " Note: Final claim decisions are made by an authorized Ek Insurance Claims Officer based on the policy wording and submitted documents."
+    if _CLAIM_OUTCOME_RE.search(question):
+        answer_text += " " + _CLAIMS_OFFICER_NOTE
         follow_up = True
 
     sources = []

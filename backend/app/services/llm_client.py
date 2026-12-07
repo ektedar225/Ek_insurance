@@ -39,7 +39,15 @@ async def _call_gemini(system_prompt: str, user_prompt: str, json_mode: bool) ->
         f"https://generativelanguage.googleapis.com/v1beta/models/"
         f"{settings.gemini_model}:generateContent?key={settings.gemini_api_key}"
     )
-    gen_cfg = {"temperature": 0.1}
+    gen_cfg = {
+        "temperature": 0.1,
+        # Without an explicit ceiling the 2.5 "thinking" models spend the output
+        # budget on internal reasoning and return a sentence cut off mid-word.
+        # These tasks are extraction and grounded citation, so thinking is off
+        # and the budget is stated outright.
+        "maxOutputTokens": 1024,
+        "thinkingConfig": {"thinkingBudget": 0},
+    }
     if json_mode:
         gen_cfg["responseMimeType"] = "application/json"
     payload = {
@@ -51,7 +59,18 @@ async def _call_gemini(system_prompt: str, user_prompt: str, json_mode: bool) ->
         resp = await client.post(url, json=payload)
         resp.raise_for_status()
         data = resp.json()
-        return data["candidates"][0]["content"]["parts"][0]["text"]
+        candidate = data["candidates"][0]
+        finish = candidate.get("finishReason")
+        if finish not in (None, "STOP"):
+            # MAX_TOKENS, SAFETY and friends leave a partial answer. Treat it as
+            # no answer so the caller falls back deterministically rather than
+            # showing a truncated fragment.
+            raise RuntimeError(f"Gemini returned an incomplete response (finishReason={finish}).")
+        parts = candidate.get("content", {}).get("parts", [])
+        text = "".join(part.get("text", "") for part in parts)
+        if not text.strip():
+            raise RuntimeError("Gemini returned an empty response.")
+        return text
 
 
 async def _call_nemotron(system_prompt: str, user_prompt: str, json_mode: bool) -> str:
