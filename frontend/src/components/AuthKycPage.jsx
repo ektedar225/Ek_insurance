@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, Eye, EyeOff, LogIn, UserPlus } from "lucide-react";
 import { apiFetch, setToken } from "../utils/api";
+import { isFirebaseUnknownUser } from "../utils/demoAccounts";
+import DemoCredentials from "./DemoCredentials";
 import { KycVerified, RegisterDesk } from "./Illustrations";
 import {
   firebaseCreateUserWithEmail,
@@ -70,21 +72,32 @@ export default function AuthKycPage({ initialMode = "register", onAuthSuccess, o
     setError("");
     setLoading(true);
     try {
-      if (isFirebaseConfigured()) {
-        const idToken = await firebaseSignInWithEmail(emailLogin.trim(), loginPassword);
-        const res = await apiFetch("/api/auth/firebase", {
-          method: "POST",
-          body: JSON.stringify({ id_token: idToken, portal: "customer" }),
-        });
-        setToken(res.access_token);
-        onAuthSuccess(res.user);
-      } else {
+      const backendLogin = async () => {
         const res = await apiFetch("/api/auth/login", {
           method: "POST",
           body: JSON.stringify({ identifier: emailLogin.trim(), password: loginPassword }),
         });
         setToken(res.access_token);
         onAuthSuccess(res.user);
+      };
+
+      if (isFirebaseConfigured()) {
+        try {
+          const idToken = await firebaseSignInWithEmail(emailLogin.trim(), loginPassword);
+          const res = await apiFetch("/api/auth/firebase", {
+            method: "POST",
+            body: JSON.stringify({ id_token: idToken, portal: "customer" }),
+          });
+          setToken(res.access_token);
+          onAuthSuccess(res.user);
+        } catch (fbErr) {
+          // Seeded demo accounts exist in the application database, not in
+          // Firebase. Fall back so the demo logins keep working.
+          if (!isFirebaseUnknownUser(fbErr)) throw fbErr;
+          await backendLogin();
+        }
+      } else {
+        await backendLogin();
       }
     } catch (err) {
       setError(err.message);
@@ -301,6 +314,10 @@ export default function AuthKycPage({ initialMode = "register", onAuthSuccess, o
               {loading ? "Authenticating..." : "Sign In"}
             </button>
 
+            <DemoCredentials
+              portal="customer"
+              onUse={(e2, p2) => { setEmailLogin(e2); setLoginPassword(p2); setError(""); }}
+            />
           </form>
         </div>
       ) : (

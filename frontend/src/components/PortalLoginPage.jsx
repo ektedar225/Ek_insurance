@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { AiAssistant, ClaimTracking } from "./Illustrations";
 import { apiFetch, setToken } from "../utils/api";
+import { isFirebaseUnknownUser } from "../utils/demoAccounts";
+import DemoCredentials from "./DemoCredentials";
 import {
   firebaseSignInWithEmail,
   isFirebaseConfigured,
@@ -71,32 +73,49 @@ export default function PortalLoginPage({ portal = "admin", onAuthSuccess, onBac
     setError("");
   }, [portal]);
 
+  const enforcePortalRole = (user) => {
+    if (portal === "admin" && user.role !== "admin") {
+      throw new Error("This account does not have Admin role access.");
+    }
+    if (portal === "claims_staff" && user.role === "customer") {
+      throw new Error("Customer accounts cannot access the Claims Staff Portal.");
+    }
+  };
+
+  const loginWithBackend = async () => {
+    const res = await apiFetch("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ identifier: email.trim(), password }),
+    });
+    enforcePortalRole(res.user);
+    setToken(res.access_token);
+    onAuthSuccess(res.user);
+  };
+
   const handlePortalSubmit = async (e) => {
     e.preventDefault();
     setError("");
     setLoading(true);
     try {
       if (frontendFirebaseReady) {
-        const idToken = await firebaseSignInWithEmail(email.trim(), password);
-        const res = await apiFetch("/api/auth/firebase", {
-          method: "POST",
-          body: JSON.stringify({ id_token: idToken, portal }),
-        });
-        setToken(res.access_token);
-        onAuthSuccess(res.user);
+        try {
+          const idToken = await firebaseSignInWithEmail(email.trim(), password);
+          const res = await apiFetch("/api/auth/firebase", {
+            method: "POST",
+            body: JSON.stringify({ id_token: idToken, portal }),
+          });
+          enforcePortalRole(res.user);
+          setToken(res.access_token);
+          onAuthSuccess(res.user);
+        } catch (fbErr) {
+          // Seeded demo accounts live in the application database, not in
+          // Firebase. If Firebase has never heard of this user, fall back to
+          // the backend sign-in rather than dead-ending on the demo logins.
+          if (!isFirebaseUnknownUser(fbErr)) throw fbErr;
+          await loginWithBackend();
+        }
       } else {
-        const res = await apiFetch("/api/auth/login", {
-          method: "POST",
-          body: JSON.stringify({ identifier: email.trim(), password }),
-        });
-        if (portal === "admin" && res.user.role !== "admin") {
-          throw new Error("This account does not have Admin role access.");
-        }
-        if (portal === "claims_staff" && res.user.role === "customer") {
-          throw new Error("Customer accounts cannot access the Claims Staff Portal.");
-        }
-        setToken(res.access_token);
-        onAuthSuccess(res.user);
+        await loginWithBackend();
       }
     } catch (err) {
       setError(err.message);
@@ -249,6 +268,11 @@ export default function PortalLoginPage({ portal = "admin", onAuthSuccess, onBac
           <button type="submit" className="btn btn-primary" style={{ width: "100%", padding: "11px 16px", fontSize: 15 }} disabled={loading}>
             {loading ? "Authenticating..." : "Login"}
           </button>
+
+          <DemoCredentials
+            portal={portal}
+            onUse={(e2, p2) => { setEmail(e2); setPassword(p2); setError(""); }}
+          />
 
           <div style={{ textAlign: "center", marginTop: 14 }}>
             <button type="button" className="nav-btn" onClick={onBackHome} style={{ fontSize: 13 }}>
