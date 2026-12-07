@@ -23,6 +23,7 @@ import PaymentIssuedPage from "./components/PaymentIssuedPage";
 import DashboardPoliciesPage from "./components/DashboardPoliciesPage";
 import ClaimsPage from "./components/ClaimsPage";
 import AiHubPage from "./components/AiHubPage";
+import ProfilePage from "./components/ProfilePage";
 import AdminDashboardPage from "./components/AdminDashboardPage";
 import ClaimsDashboardPage from "./components/ClaimsDashboardPage";
 import FloatingChatbot from "./components/FloatingChatbot";
@@ -37,6 +38,7 @@ const PAGE_TO_PATH = {
   proposal: "/proposal",
   payment: "/payment",
   policies: "/policies",
+  profile: "/profile",
   claims: "/claims",
   ai: "/ai",
   admin_portal_login: "/admin",
@@ -199,7 +201,7 @@ export default function App() {
   };
 
   const isStaff = user && user.role !== "customer";
-  const isDashboardSidebarPage = user && (page === "policies" || page === "claims" || page === "ai");
+  const isDashboardSidebarPage = user && (page === "policies" || page === "claims" || page === "ai" || page === "profile");
 
   return (
     <div>
@@ -244,7 +246,7 @@ export default function App() {
             <button className={`side-btn ${page === "ai" ? "active" : ""}`} onClick={() => setPage("ai")}>
               <Bot size={16} /> Ask Ek Insurance (AI)
             </button>
-            <button className="side-btn" onClick={() => setPage("policies")}>
+            <button className={`side-btn ${page === "profile" ? "active" : ""}`} onClick={() => setPage("profile")}>
               <UserRound size={16} /> My Profile
             </button>
           </aside>
@@ -366,6 +368,8 @@ export default function App() {
               onGoToPolicies={() => setPage("policies")}
             />
           )}
+
+          {page === "profile" && <ProfilePage user={user} />}
 
           {page === "policies" && (
             <DashboardPoliciesPage

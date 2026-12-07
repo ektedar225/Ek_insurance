@@ -178,7 +178,7 @@ export default function AdminDashboardPage({ user }) {
   const handleSaveFirebaseCfg = (e) => {
     e.preventDefault();
     localStorage.setItem("ek_firebase_config", JSON.stringify(fbCfg));
-    setMsg("Firebase Web App configuration saved in browser! Google & Firebase Email login are now ready on portals.");
+    setMsg("Firebase Web App configuration saved in browser. Firebase email login is now ready on the portals.");
   };
 
   const kpis = overview?.kpis || { customers: 0, active_policies: 0, open_claims: 0, total_claims: 0, annual_premium: 0 };

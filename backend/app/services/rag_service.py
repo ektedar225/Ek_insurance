@@ -276,6 +276,20 @@ def _score_chunk(q_vec: List[float], q_tokens: List[str], doc: KnowledgeDocument
     return round(min(0.98, max(0.0, score)), 4)
 
 
+# Models sometimes emit typographic spaces (narrow/non-breaking) and hyphens inside
+# figures such as "36 months" or "pre-existing". Normalize them so callers and the UI
+# see plain ASCII spacing.
+_UNICODE_SPACES = dict.fromkeys(
+    [0x00A0, 0x2007, 0x202F, 0x2009, 0x200A, 0x2002, 0x2003, 0x2060], " "
+)
+_UNICODE_SPACES[0x2011] = "-"  # non-breaking hyphen
+_UNICODE_SPACES[0x2010] = "-"  # hyphen
+
+
+def _normalize_spaces(text: str) -> str:
+    return text.translate(_UNICODE_SPACES).strip()
+
+
 async def ask_knowledge(
     db: Session,
     question: str,
@@ -422,7 +436,7 @@ async def ask_knowledge(
             simulate_offline=simulate_offline,
         )
         if llm_answer:
-            answer_text = llm_answer.strip()
+            answer_text = _normalize_spaces(llm_answer)
     except Exception:
         # Friendly deterministic grounded fallback when LLM is offline or unavailable
         answer_text = None

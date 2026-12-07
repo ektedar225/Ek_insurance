@@ -16,7 +16,6 @@ import { AiAssistant, ClaimTracking } from "./Illustrations";
 import { apiFetch, setToken } from "../utils/api";
 import {
   firebaseSignInWithEmail,
-  firebaseSignInWithGoogle,
   isFirebaseConfigured,
 } from "../utils/firebase";
 
@@ -99,24 +98,6 @@ export default function PortalLoginPage({ portal = "admin", onAuthSuccess, onBac
         setToken(res.access_token);
         onAuthSuccess(res.user);
       }
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleGoogleFirebase = async () => {
-    setError("");
-    setLoading(true);
-    try {
-      const idToken = await firebaseSignInWithGoogle();
-      const res = await apiFetch("/api/auth/firebase", {
-        method: "POST",
-        body: JSON.stringify({ id_token: idToken, portal }),
-      });
-      setToken(res.access_token);
-      onAuthSuccess(res.user);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -268,18 +249,6 @@ export default function PortalLoginPage({ portal = "admin", onAuthSuccess, onBac
           <button type="submit" className="btn btn-primary" style={{ width: "100%", padding: "11px 16px", fontSize: 15 }} disabled={loading}>
             {loading ? "Authenticating..." : "Login"}
           </button>
-
-          {frontendFirebaseReady && (
-            <button
-              type="button"
-              className="btn btn-outline"
-              style={{ width: "100%", marginTop: 10, fontSize: 13.5 }}
-              onClick={handleGoogleFirebase}
-              disabled={loading}
-            >
-              <Flame size={15} color="#ea580c" /> Sign in with Google
-            </button>
-          )}
 
           <div style={{ textAlign: "center", marginTop: 14 }}>
             <button type="button" className="nav-btn" onClick={onBackHome} style={{ fontSize: 13 }}>

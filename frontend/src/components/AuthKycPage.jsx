@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, Eye, EyeOff, Flame, LogIn, UserPlus } from "lucide-react";
+import { CheckCircle2, Eye, EyeOff, LogIn, UserPlus } from "lucide-react";
 import { apiFetch, setToken } from "../utils/api";
 import { KycVerified, RegisterDesk } from "./Illustrations";
 import {
   firebaseCreateUserWithEmail,
   firebaseSignInWithEmail,
-  firebaseSignInWithGoogle,
   isFirebaseConfigured,
 } from "../utils/firebase";
 
@@ -226,7 +225,7 @@ export default function AuthKycPage({ initialMode = "register", onAuthSuccess, o
           <p style={{ margin: "4px 0 0", fontSize: 13.5, color: "#4b5e7a" }}>
             {mode === "register"
               ? "Register with KYC to buy, manage and track your policy."
-              : "Sign in with your Ek Insurance account credentials or Google."}
+              : "Sign in with your Ek Insurance account credentials."}
           </p>
         </div>
 
@@ -302,33 +301,6 @@ export default function AuthKycPage({ initialMode = "register", onAuthSuccess, o
               {loading ? "Authenticating..." : "Sign In"}
             </button>
 
-            {isFirebaseConfigured() && (
-              <button
-                type="button"
-                className="btn btn-outline"
-                style={{ width: "100%", marginTop: 10 }}
-                disabled={loading}
-                onClick={async () => {
-                  setError("");
-                  setLoading(true);
-                  try {
-                    const idToken = await firebaseSignInWithGoogle();
-                    const res = await apiFetch("/api/auth/firebase", {
-                      method: "POST",
-                      body: JSON.stringify({ id_token: idToken, portal: "customer" }),
-                    });
-                    setToken(res.access_token);
-                    onAuthSuccess(res.user);
-                  } catch (err) {
-                    setError(err.message);
-                  } finally {
-                    setLoading(false);
-                  }
-                }}
-              >
-                <Flame size={15} color="#ea580c" /> Continue with Google
-              </button>
-            )}
           </form>
         </div>
       ) : (
