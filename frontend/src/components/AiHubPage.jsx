@@ -330,6 +330,38 @@ export default function AiHubPage({
                 </div>
               )}
 
+              {(() => {
+                const notices = Array.from(
+                  new Set(
+                    (advisorRes.recommendations || [])
+                      .flatMap((r) => r.flags || [])
+                      .filter((f) => !f.includes("Above budget"))
+                  )
+                );
+                if (notices.length === 0) return null;
+                return (
+                  <div
+                    style={{
+                      background: "#fffbeb",
+                      border: "1px solid #fde68a",
+                      padding: 12,
+                      borderRadius: 10,
+                      fontSize: 13.5,
+                      display: "flex",
+                      gap: 8,
+                      alignItems: "flex-start",
+                    }}
+                  >
+                    <AlertCircle size={15} color="#d97706" style={{ flexShrink: 0, marginTop: 2 }} />
+                    <ul style={{ margin: 0, paddingLeft: 16 }}>
+                      {notices.map((n) => (
+                        <li key={n}>{n}</li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })()}
+
               {advisorRes.recommendations?.length > 0 && (
                 <div className="grid-3">
                   {advisorRes.recommendations.map((rec, i) => (

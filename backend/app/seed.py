@@ -189,7 +189,15 @@ def seed_all(db: Session, force_reset: bool = False) -> None:
     fb_manager = User(role="senior_claims_manager", email="claims.manager@ekinsurance.com", mobile="+919876543223", password_hash=hash_password("EkManager@2026"))
     fb_underwriter = User(role="underwriter", email="underwriter@ekinsurance.com", mobile="+919876543224", password_hash=hash_password("EkUnderwriter@2026"))
 
-    db.add_all([neha, priya, sunil, rahul, meena, admin, fb_customer, fb_admin, fb_officer, fb_manager, fb_underwriter])
+    # Demo staff logins exactly as named in the hackathon brief section 3.12.
+    # Kept alongside the @ekinsurance.example accounts so both sets work.
+    doc_sunil = User(role="claims_officer", email="sunil.pawar@secureshield.example", mobile="+919876543230", password_hash=pw_hash)
+    doc_rahul = User(role="senior_claims_manager", email="rahul.verma@secureshield.example", mobile="+919876543231", password_hash=pw_hash)
+    doc_meena = User(role="underwriter", email="meena.iyer@secureshield.example", mobile="+919876543232", password_hash=pw_hash)
+    doc_admin = User(role="admin", email="admin@secureshield.example", mobile="+919876543233", password_hash=pw_hash)
+
+    db.add_all([neha, priya, sunil, rahul, meena, admin, fb_customer, fb_admin, fb_officer, fb_manager, fb_underwriter,
+                doc_sunil, doc_rahul, doc_meena, doc_admin])
     db.flush()
 
     db.add_all(

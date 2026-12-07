@@ -45,6 +45,7 @@ class ExtractedNeed(BaseModel):
     cover_amount: Optional[int] = Field(default=None, ge=0, le=100_000_000)
     budget: Optional[int] = Field(default=None, ge=0, le=100_000_000)
     city: Optional[str] = None
+    country: Optional[str] = None
     needs_maternity: bool = False
     maternity_not_needed: bool = False
     short_wait_priority: bool = False
@@ -200,6 +201,7 @@ def _extract_needs_deterministic(query: str, profile: Optional[CustomerProfile] 
         "cover_amount": cover_amount,
         "budget": budget,
         "city": city,
+        "country": "India" if city else None,
         "needs_maternity": needs_maternity,
         "maternity_not_needed": maternity_not_needed,
         "short_wait_priority": short_wait_priority,
@@ -256,6 +258,7 @@ async def run_plan_advisor(
                     "Extract insurance shopping criteria as JSON with keys: "
                     "is_guarantee_question (bool), members (list of {relationship: self|spouse|child, age: int}), "
                     "cover_amount (int in INR or null), budget (int in INR or null), city (string or null), "
+                    "country (the country of that city, string or null), "
                     "needs_maternity (bool), maternity_not_needed (bool), short_wait_priority (bool), "
                     "no_copay_priority (bool), mentions_serious (bool). Never calculate premiums."
                 ),
@@ -336,6 +339,12 @@ async def run_plan_advisor(
         for m in members
         if m.get("relationship") in ("self", "spouse") and m.get("age") is not None
     ]
+    country = (extracted.get("country") or "").strip()
+    if country and country.lower() not in ("india", "bharat"):
+        notes_flags.append(
+            f"SecureShield health plans are issued in India only. We could not confirm "
+            f"cover for an address in {country}; please share an Indian city or PIN code."
+        )
     if any(age > 65 or age < 18 for age in adult_ages):
         notes_flags.append("Underwriting note: member age may trigger referral or decline.")
     if extracted.get("mentions_serious"):
