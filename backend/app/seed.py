@@ -178,16 +178,16 @@ def seed_all(db: Session, force_reset: bool = False) -> None:
     pw_hash = hash_password("Demo@1234")
     neha = User(role="customer", email="neha.kulkarni@example.com", mobile="+919876543210", password_hash=pw_hash)
     priya = User(role="customer", email="priya.nair@example.com", mobile="+919876543211", password_hash=pw_hash)
-    sunil = User(role="claims_officer", email="sunil.pawar@secureshield.example", mobile="+919876543212", password_hash=pw_hash)
-    rahul = User(role="senior_claims_manager", email="rahul.verma@secureshield.example", mobile="+919876543213", password_hash=pw_hash)
-    meena = User(role="underwriter", email="meena.iyer@secureshield.example", mobile="+919876543214", password_hash=pw_hash)
-    admin = User(role="admin", email="admin@secureshield.example", mobile="+919876543215", password_hash=pw_hash)
+    sunil = User(role="claims_officer", email="sunil.pawar@ekinsurance.example", mobile="+919876543212", password_hash=pw_hash)
+    rahul = User(role="senior_claims_manager", email="rahul.verma@ekinsurance.example", mobile="+919876543213", password_hash=pw_hash)
+    meena = User(role="underwriter", email="meena.iyer@ekinsurance.example", mobile="+919876543214", password_hash=pw_hash)
+    admin = User(role="admin", email="admin@ekinsurance.example", mobile="+919876543215", password_hash=pw_hash)
 
-    fb_customer = User(role="customer", email="customer@secureshield.com", mobile="+919876543220", password_hash=hash_password("EkCustomer@2026"))
-    fb_admin = User(role="admin", email="admin@secureshield.com", mobile="+919876543221", password_hash=hash_password("ShieldAdmin@2026"))
-    fb_officer = User(role="claims_officer", email="claims.officer@secureshield.com", mobile="+919876543222", password_hash=hash_password("ShieldClaims@2026"))
-    fb_manager = User(role="senior_claims_manager", email="claims.manager@secureshield.com", mobile="+919876543223", password_hash=hash_password("EkManager@2026"))
-    fb_underwriter = User(role="underwriter", email="underwriter@secureshield.com", mobile="+919876543224", password_hash=hash_password("EkUnderwriter@2026"))
+    fb_customer = User(role="customer", email="customer@ekinsurance.com", mobile="+919876543220", password_hash=hash_password("EkCustomer@2026"))
+    fb_admin = User(role="admin", email="admin@ekinsurance.com", mobile="+919876543221", password_hash=hash_password("EkAdmin@2026"))
+    fb_officer = User(role="claims_officer", email="claims.officer@ekinsurance.com", mobile="+919876543222", password_hash=hash_password("EkClaims@2026"))
+    fb_manager = User(role="senior_claims_manager", email="claims.manager@ekinsurance.com", mobile="+919876543223", password_hash=hash_password("EkManager@2026"))
+    fb_underwriter = User(role="underwriter", email="underwriter@ekinsurance.com", mobile="+919876543224", password_hash=hash_password("EkUnderwriter@2026"))
 
     db.add_all([neha, priya, sunil, rahul, meena, admin, fb_customer, fb_admin, fb_officer, fb_manager, fb_underwriter])
     db.flush()
@@ -251,7 +251,7 @@ def seed_all(db: Session, force_reset: bool = False) -> None:
             ),
             CustomerProfile(
                 user_id=admin.id,
-                full_name="SecureShield Admin",
+                full_name="Ek Insurance Admin",
                 dob=date(1986, 1, 20),
                 pan_encrypted=encrypt_pan("ADMIN0004D"),
                 pan_masked=mask_pan("ADMIN0004D"),
@@ -273,7 +273,7 @@ def seed_all(db: Session, force_reset: bool = False) -> None:
             ),
             CustomerProfile(
                 user_id=fb_admin.id,
-                full_name="SecureShield Admin",
+                full_name="Ek Insurance Admin",
                 dob=date(1986, 1, 20),
                 pan_encrypted=encrypt_pan("ADMIN0005E"),
                 pan_masked=mask_pan("ADMIN0005E"),

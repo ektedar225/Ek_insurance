@@ -1,5 +1,5 @@
 """
-AI safety boundary for SecureShield.
+AI safety boundary for Ek Insurance.
 
 Two jobs, both enforced in code rather than in a prompt:
 

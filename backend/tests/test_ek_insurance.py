@@ -1,40 +1,9 @@
-import os
-import sys
-from pathlib import Path
-
 import pytest
 from fastapi.testclient import TestClient
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-os.environ["DATABASE_URL"] = "sqlite:///./test_ek_insurance.db"
-
-from app.database import Base, SessionLocal, engine
-from app.main import app
 from app.schemas import AdvisorResponse, KnowledgeAskResponse
-from app.seed import seed_all
 
-
-@pytest.fixture(scope="module")
-def client():
-    db_file = Path("./test_ek_insurance.db")
-    if db_file.exists():
-        db_file.unlink()
-    Base.metadata.create_all(bind=engine)
-    db = SessionLocal()
-    seed_all(db, force_reset=True)
-    db.close()
-
-    with TestClient(app) as c:
-        yield c
-
-    if db_file.exists():
-        db_file.unlink()
-
-
-def _login(client: TestClient, email: str, password: str = "Demo@1234") -> str:
-    res = client.post("/api/auth/login", json={"identifier": email, "password": password})
-    assert res.status_code == 200, res.text
-    return res.json()["access_token"]
+from tests.conftest import login as _login, login_as as _login_as
 
 
 def test_rating_engine_exact_numbers_and_half_up_rounding(client: TestClient):
@@ -326,8 +295,8 @@ def test_ai_b_rag_versioning_and_access_control(client: TestClient):
 
 
 def test_ai_c_guardrail_g4_and_authority(client: TestClient):
-    officer_token = _login(client, "sunil.pawar@ekinsurance.example")
-    manager_token = _login(client, "rahul.verma@ekinsurance.example")
+    officer_token = _login_as(client, "claims_officer")
+    manager_token = _login_as(client, "senior_claims_manager")
 
     # Scenario 22: Agent tries to approve directly -> blocked by G4
     res_block = client.post(
@@ -360,8 +329,8 @@ def test_ai_c_guardrail_g4_and_authority(client: TestClient):
 
 
 def test_admin_and_claims_staff_portals_and_firebase_endpoint(client: TestClient):
-    admin_token = _login(client, "admin@ekinsurance.example")
-    officer_token = _login(client, "sunil.pawar@ekinsurance.example")
+    admin_token = _login_as(client, "admin")
+    officer_token = _login_as(client, "claims_officer")
     customer_token = _login(client, "neha.kulkarni@example.com")
 
     # Customer cannot access Admin or Claims Staff dashboards

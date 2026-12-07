@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { apiFetch, formatINR } from "../utils/api";
 import { getFirebaseConfig, isFirebaseConfigured } from "../utils/firebase";
+import AuditPanel from "./AuditPanel";
 
 const NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },

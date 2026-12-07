@@ -15,6 +15,7 @@ import {
   FileText,
 } from "lucide-react";
 import { apiFetch, formatINR } from "../utils/api";
+import AuditPanel from "./AuditPanel";
 
 const STAFF_NAV = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },

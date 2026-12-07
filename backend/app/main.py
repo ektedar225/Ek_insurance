@@ -22,8 +22,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="SecureShield API",
-    description="Python FastAPI backend for SecureShield Marketplace",
+    title="Ek Insurance API",
+    description="Python FastAPI backend for Ek Insurance Marketplace",
     version="1.0.0",
     lifespan=lifespan,
 )

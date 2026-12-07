@@ -158,7 +158,7 @@ async def firebase_login(payload: FirebaseAuthRequest, db: Session = Depends(get
         if not user or user.role != "admin":
             raise HTTPException(
                 status_code=403,
-                detail="Firebase account is not authorized as an SecureShield Admin.",
+                detail="Firebase account is not authorized as an Ek Insurance Admin.",
             )
     elif payload.portal == "claims_staff":
         if not user or user.role not in ("claims_officer", "senior_claims_manager", "underwriter", "admin"):

@@ -11,7 +11,7 @@ from app.services.ai_guard import (
     redact_for_llm,
 )
 
-logger = logging.getLogger("secureshield.ai")
+logger = logging.getLogger("ekinsurance.ai")
 
 # Records what the privacy boundary stripped from the most recent outbound
 # call, so the caller can store it on the AiInteraction audit row.
