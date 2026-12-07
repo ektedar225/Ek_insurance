@@ -57,6 +57,27 @@ class FirebaseAuthRequest(BaseModel):
     portal: str = "customer"  # customer, admin, claims_staff
 
 
+class FirebaseRegisterRequest(BaseModel):
+    id_token: str
+    full_name: str = Field(..., min_length=2, max_length=200)
+    dob: date
+    mobile: str
+    pan: str
+    pin_code: str
+    city: Optional[str] = "Pune"
+    otp_verified: bool = True
+    terms_accepted: bool
+    kyc_consent: bool
+    renewal_reminders_opt_in: bool = True
+
+
+class CreateStaffUserRequest(BaseModel):
+    email: str
+    full_name: str
+    mobile: str = "+919876543999"
+    role: str = "claims_officer"
+
+
 class UpdateUserRoleRequest(BaseModel):
     role: str
     status: Optional[str] = None

@@ -145,10 +145,6 @@ export default function AiHubPage({
               <option value="HL-PH">Plan: Premier Health</option>
             </select>
           )}
-          <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, color: simulateOffline ? "var(--red)" : "#5b677a", cursor: "pointer" }}>
-            <input type="checkbox" checked={simulateOffline} onChange={(e) => setSimulateOffline(e.target.checked)} />
-            <WifiOff size={13} /> Offline Fallback
-          </label>
         </div>
       </div>
 
@@ -305,7 +301,7 @@ export default function AiHubPage({
                   runAdvisor(p);
                 }}
               >
-                Sample {idx + 1}: {p.slice(0, 40)}...
+                {p.slice(0, 52)}...
               </button>
             ))}
           </div>

@@ -54,6 +54,9 @@ export default function AdminDashboardPage({ user }) {
     content: "## Dental Rider\nCovers routine dental scaling and extractions up to ₹5,000 per policy year.",
   });
 
+  // Add Staff / Firebase User state
+  const [newUserForm, setNewUserForm] = useState({ email: "", full_name: "", mobile: "+919876543999", role: "claims_officer" });
+
   // Firebase Settings form
   const [fbCfg, setFbCfg] = useState(() => getFirebaseConfig());
   const [backendFb, setBackendFb] = useState(null);
@@ -473,42 +476,87 @@ export default function AdminDashboardPage({ user }) {
         )}
 
         {tab === "users" && (
-          <div className="card">
-            <h2 style={{ margin: "0 0 12px" }}>Users & Roles</h2>
-            <table className="table">
-              <thead><tr><th>Name</th><th>Email</th><th>Masked PAN</th><th>Role</th><th>Status</th></tr></thead>
-              <tbody>
-                {usersList.map((u) => (
-                  <tr key={u.id}>
-                    <td><strong>{u.full_name}</strong></td>
-                    <td>{u.email}</td>
-                    <td><code>{u.pan_masked || "—"}</code></td>
-                    <td>
-                      <select
-                        className="select"
-                        style={{ width: "auto" }}
-                        value={u.role}
-                        onChange={(e) => handleUpdateRole(u.id, e.target.value, u.status)}
-                      >
-                        <option value="customer">customer</option>
-                        <option value="claims_officer">claims_officer</option>
-                        <option value="senior_claims_manager">senior_claims_manager</option>
-                        <option value="underwriter">underwriter</option>
-                        <option value="admin">admin</option>
-                      </select>
-                    </td>
-                    <td>
-                      <button
-                        className={`btn btn-sm ${u.status === "active" ? "btn-outline" : "btn-danger"}`}
-                        onClick={() => handleUpdateRole(u.id, u.role, u.status === "active" ? "inactive" : "active")}
-                      >
-                        {u.status}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+            <form
+              className="card"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setMsg("");
+                setErr("");
+                try {
+                  await apiFetch("/api/admin/users", {
+                    method: "POST",
+                    body: JSON.stringify(newUserForm),
+                  });
+                  setMsg(`Added ${newUserForm.email} with role ${newUserForm.role}. Ensure this user is also created in Firebase Authentication.`);
+                  setNewUserForm({ email: "", full_name: "", mobile: "+919876543999", role: "claims_officer" });
+                  loadAll();
+                } catch (e2) {
+                  setErr(e2.message);
+                }
+              }}
+            >
+              <h3 style={{ margin: "0 0 12px" }}>Provision Firebase Staff / Admin User</h3>
+              <div className="grid-4" style={{ gap: 10, alignItems: "end" }}>
+                <div>
+                  <label className="label">Full Name</label>
+                  <input className="input" value={newUserForm.full_name} onChange={(e) => setNewUserForm({ ...newUserForm, full_name: e.target.value })} placeholder="Staff Name" required />
+                </div>
+                <div>
+                  <label className="label">Firebase Email ID</label>
+                  <input className="input" type="email" value={newUserForm.email} onChange={(e) => setNewUserForm({ ...newUserForm, email: e.target.value })} placeholder="staff@ekinsurance.com" required />
+                </div>
+                <div>
+                  <label className="label">Role</label>
+                  <select className="select" value={newUserForm.role} onChange={(e) => setNewUserForm({ ...newUserForm, role: e.target.value })}>
+                    <option value="claims_officer">claims_officer</option>
+                    <option value="senior_claims_manager">senior_claims_manager</option>
+                    <option value="underwriter">underwriter</option>
+                    <option value="admin">admin</option>
+                    <option value="customer">customer</option>
+                  </select>
+                </div>
+                <button type="submit" className="btn btn-primary btn-sm" style={{ height: 42 }}>Add User</button>
+              </div>
+            </form>
+
+            <div className="card">
+              <h2 style={{ margin: "0 0 12px" }}>Users & Roles</h2>
+              <table className="table">
+                <thead><tr><th>Name</th><th>Email</th><th>Masked PAN</th><th>Role</th><th>Status</th></tr></thead>
+                <tbody>
+                  {usersList.map((u) => (
+                    <tr key={u.id}>
+                      <td><strong>{u.full_name}</strong></td>
+                      <td>{u.email}</td>
+                      <td><code>{u.pan_masked || "—"}</code></td>
+                      <td>
+                        <select
+                          className="select"
+                          style={{ width: "auto" }}
+                          value={u.role}
+                          onChange={(e) => handleUpdateRole(u.id, e.target.value, u.status)}
+                        >
+                          <option value="customer">customer</option>
+                          <option value="claims_officer">claims_officer</option>
+                          <option value="senior_claims_manager">senior_claims_manager</option>
+                          <option value="underwriter">underwriter</option>
+                          <option value="admin">admin</option>
+                        </select>
+                      </td>
+                      <td>
+                        <button
+                          className={`btn btn-sm ${u.status === "active" ? "btn-outline" : "btn-danger"}`}
+                          onClick={() => handleUpdateRole(u.id, u.role, u.status === "active" ? "inactive" : "active")}
+                        >
+                          {u.status}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 
@@ -537,25 +585,7 @@ export default function AdminDashboardPage({ user }) {
           </div>
         )}
 
-        {tab === "audit" && (
-          <div className="card">
-            <h2 style={{ margin: "0 0 12px" }}>Immutable Audit Logs</h2>
-            <table className="table">
-              <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead>
-              <tbody>
-                {auditLogs.map((l) => (
-                  <tr key={l.id}>
-                    <td style={{ fontSize: 12, color: "var(--muted)" }}>{l.at.slice(0, 19).replace("T", " ")}</td>
-                    <td>{l.actor}</td>
-                    <td><span className="badge badge-blue">{l.action}</span></td>
-                    <td>{l.entity} ({l.entity_id})</td>
-                    <td>{l.details}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        {tab === "audit" && <AuditPanel scopeLabel="Audit & Observability — Full Platform" />}
 
         {tab === "settings" && (
           <div className="card">
@@ -566,7 +596,7 @@ export default function AdminDashboardPage({ user }) {
             <p style={{ fontSize: 13.5, color: "var(--muted)", marginTop: 0 }}>
               Connect your Firebase Authentication project for Admin, Claims Staff, and Customer SSO. Frontend status:{" "}
               <span className={`badge ${isFirebaseConfigured() ? "badge-green" : "badge-amber"}`}>
-                {isFirebaseConfigured() ? "Frontend SDK Configured" : "Using Demo JWT Auth"}
+                {isFirebaseConfigured() ? "Firebase Auth Active" : "Firebase Not Configured"}
               </span>{" "}
               • Backend verification (<code>FIREBASE_PROJECT_ID</code>):{" "}
               <span className={`badge ${backendFb?.firebase_enabled ? "badge-green" : "badge-amber"}`}>

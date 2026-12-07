@@ -3,9 +3,9 @@ from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
-    app_name: str = "Ek Insurance"
+    app_name: str = "SecureShield"
     environment: str = "development"
-    database_url: str = "sqlite:///./ek_insurance.db"
+    database_url: str = "sqlite:///./secureshield.db"
     secret_key: str = "ek-insurance-dev-jwt-secret-change-in-prod-2026"
     pan_encryption_key: str = "z_9p0wX3kV5R8mN2qT7yL4bH6cJ1dF9sA2eG5iK8oM0="
     access_token_expire_minutes: int = 720

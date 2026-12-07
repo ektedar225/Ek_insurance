@@ -395,25 +395,7 @@ export default function ClaimsDashboardPage({ user }) {
           </div>
         )}
 
-        {tab === "audit" && (
-          <div className="card">
-            <h2 style={{ margin: "0 0 12px" }}>Audit Logs</h2>
-            <table className="table">
-              <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead>
-              <tbody>
-                {auditLogs.map((l) => (
-                  <tr key={l.id}>
-                    <td style={{ fontSize: 12, color: "var(--muted)" }}>{l.at.slice(0, 19).replace("T", " ")}</td>
-                    <td>{l.actor}</td>
-                    <td><span className="badge badge-blue">{l.action}</span></td>
-                    <td>{l.entity} ({l.entity_id})</td>
-                    <td>{l.details}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        {tab === "audit" && <AuditPanel scopeLabel="Audit & Observability — Claims Operations" />}
       </div>
     </div>
   );

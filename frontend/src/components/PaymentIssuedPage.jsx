@@ -126,7 +126,7 @@ export default function PaymentIssuedPage({ proposal, selectedPlan, user, onGoTo
               <div><div style={{ opacity: 0.7 }}>Policyholder</div><strong>{user?.full_name}</strong></div>
               <div><div style={{ opacity: 0.7 }}>Sum Insured</div><strong>{formatCoverLabel(pol.sum_insured)}</strong></div>
               <div><div style={{ opacity: 0.7 }}>Wording Version</div><strong>{pol.wording_version}</strong></div>
-              <div><div style={{ opacity: 0.7 }}>Cashless Helpline</div><strong>1800-000-EK99 (Demo)</strong></div>
+              <div><div style={{ opacity: 0.7 }}>Cashless Helpline</div><strong>1800-000-EK99</strong></div>
               <div><div style={{ opacity: 0.7 }}>Valid Through</div><strong>{pol.end_date}</strong></div>
             </div>
           </div>
@@ -246,17 +246,13 @@ export default function PaymentIssuedPage({ proposal, selectedPlan, user, onGoTo
 
           <label style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, color: "#4b5e7a" }}>
             <input type="checkbox" checked={freeLookAck} onChange={(e) => setFreeLookAck(e.target.checked)} />
-            Sandbox payment only — no real money will be charged.
+            I acknowledge the 30-day free-look period and secure payment gateway terms.
           </label>
 
           {error && <div style={{ background: "var(--red-bg)", color: "var(--red)", padding: "9px 12px", borderRadius: 10, fontSize: 12.5 }}>{error}</div>}
 
           <button className="btn btn-primary" style={{ width: "100%", padding: "12px 18px", fontSize: 15 }} onClick={() => handlePay("success")} disabled={loading}>
             {loading ? "Processing..." : `Pay ${formatINR(proposal.total_payable)}`} <ArrowRight size={16} />
-          </button>
-
-          <button className="btn btn-ghost btn-sm" onClick={() => handlePay("fail")} disabled={loading}>
-            <Lock size={13} /> Simulate Payment Decline
           </button>
         </div>
       </div>

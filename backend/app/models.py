@@ -317,6 +317,10 @@ class AiInteraction(Base):
     sources_json = Column(Text, nullable=False, default="[]")
     confidence = Column(String(20), nullable=True)
     latency_ms = Column(Integer, nullable=False, default=0)
+    # Identifier kinds the privacy boundary stripped before the model saw the
+    # text (e.g. ["pan","mobile"]), and whether the request was refused.
+    redactions_json = Column(Text, nullable=False, default="[]")
+    blocked_reason = Column(String(120), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
 

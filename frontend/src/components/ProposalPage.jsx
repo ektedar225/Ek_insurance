@@ -312,7 +312,7 @@ export default function ProposalPage({
             <>
               <h2 style={{ margin: "0 0 4px", fontSize: 20, color: "#0f2544" }}>Review & Confirm Proposal</h2>
               <p style={{ margin: "0 0 14px", fontSize: 13.5, color: "#5b677a" }}>
-                Confirm your declarations before proceeding to sandbox payment.
+                Confirm your declarations before proceeding to online payment.
               </p>
               <div style={{ background: "#f8fafc", padding: 14, borderRadius: 12, fontSize: 13.5, marginBottom: 14 }}>
                 <div><strong>Plan:</strong> {selectedPlan?.name} ({formatCoverLabel(quoteParams.coverAmount)})</div>

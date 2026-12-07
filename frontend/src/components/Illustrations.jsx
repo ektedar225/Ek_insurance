@@ -72,7 +72,7 @@ export function PaymentPhone({ className = "", style }) {
   return (
     <ArtImg
       src="/images/payment-phone.jpg"
-      alt="Make a secure sandbox payment"
+      alt="Make a secure online payment"
       className={className}
       style={style}
     />

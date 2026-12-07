@@ -3,6 +3,7 @@ import { getAnalytics, isSupported as isAnalyticsSupported } from "firebase/anal
 import {
   getAuth,
   GoogleAuthProvider,
+  createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -59,6 +60,12 @@ function getFirebaseAuthInstance() {
 export async function firebaseSignInWithEmail(email, password) {
   const auth = getFirebaseAuthInstance();
   const cred = await signInWithEmailAndPassword(auth, email, password);
+  return cred.user.getIdToken();
+}
+
+export async function firebaseCreateUserWithEmail(email, password) {
+  const auth = getFirebaseAuthInstance();
+  const cred = await createUserWithEmailAndPassword(auth, email, password);
   return cred.user.getIdToken();
 }
 

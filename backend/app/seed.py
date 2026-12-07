@@ -174,15 +174,22 @@ def seed_all(db: Session, force_reset: bool = False) -> None:
     for ftype, fkey, flabel, fval in factors:
         db.add(RatingFactor(factor_type=ftype, key=fkey, label=flabel, value=fval, version="2026.1"))
 
-    # 5. Demo Users (Synthetic)
+    # 5. Users (Production Firebase-aligned + Test Accounts)
     pw_hash = hash_password("Demo@1234")
     neha = User(role="customer", email="neha.kulkarni@example.com", mobile="+919876543210", password_hash=pw_hash)
     priya = User(role="customer", email="priya.nair@example.com", mobile="+919876543211", password_hash=pw_hash)
-    sunil = User(role="claims_officer", email="sunil.pawar@ekinsurance.example", mobile="+919876543212", password_hash=pw_hash)
-    rahul = User(role="senior_claims_manager", email="rahul.verma@ekinsurance.example", mobile="+919876543213", password_hash=pw_hash)
-    meena = User(role="underwriter", email="meena.iyer@ekinsurance.example", mobile="+919876543214", password_hash=pw_hash)
-    admin = User(role="admin", email="admin@ekinsurance.example", mobile="+919876543215", password_hash=pw_hash)
-    db.add_all([neha, priya, sunil, rahul, meena, admin])
+    sunil = User(role="claims_officer", email="sunil.pawar@secureshield.example", mobile="+919876543212", password_hash=pw_hash)
+    rahul = User(role="senior_claims_manager", email="rahul.verma@secureshield.example", mobile="+919876543213", password_hash=pw_hash)
+    meena = User(role="underwriter", email="meena.iyer@secureshield.example", mobile="+919876543214", password_hash=pw_hash)
+    admin = User(role="admin", email="admin@secureshield.example", mobile="+919876543215", password_hash=pw_hash)
+
+    fb_customer = User(role="customer", email="customer@secureshield.com", mobile="+919876543220", password_hash=hash_password("EkCustomer@2026"))
+    fb_admin = User(role="admin", email="admin@secureshield.com", mobile="+919876543221", password_hash=hash_password("ShieldAdmin@2026"))
+    fb_officer = User(role="claims_officer", email="claims.officer@secureshield.com", mobile="+919876543222", password_hash=hash_password("ShieldClaims@2026"))
+    fb_manager = User(role="senior_claims_manager", email="claims.manager@secureshield.com", mobile="+919876543223", password_hash=hash_password("EkManager@2026"))
+    fb_underwriter = User(role="underwriter", email="underwriter@secureshield.com", mobile="+919876543224", password_hash=hash_password("EkUnderwriter@2026"))
+
+    db.add_all([neha, priya, sunil, rahul, meena, admin, fb_customer, fb_admin, fb_officer, fb_manager, fb_underwriter])
     db.flush()
 
     db.add_all(
@@ -244,12 +251,67 @@ def seed_all(db: Session, force_reset: bool = False) -> None:
             ),
             CustomerProfile(
                 user_id=admin.id,
-                full_name="Ek Insurance Admin",
+                full_name="SecureShield Admin",
                 dob=date(1986, 1, 20),
                 pan_encrypted=encrypt_pan("ADMIN0004D"),
                 pan_masked=mask_pan("ADMIN0004D"),
                 pin_code="411001",
                 city="Pune",
+                kyc_status="Verified",
+                otp_verified=True,
+            ),
+            CustomerProfile(
+                user_id=fb_customer.id,
+                full_name="Neha Kulkarni",
+                dob=date(1991, 3, 14),
+                pan_encrypted=encrypt_pan("ABCDE1234F"),
+                pan_masked=mask_pan("ABCDE1234F"),
+                pin_code="411013",
+                city="Pune",
+                kyc_status="Verified",
+                otp_verified=True,
+            ),
+            CustomerProfile(
+                user_id=fb_admin.id,
+                full_name="SecureShield Admin",
+                dob=date(1986, 1, 20),
+                pan_encrypted=encrypt_pan("ADMIN0005E"),
+                pan_masked=mask_pan("ADMIN0005E"),
+                pin_code="411001",
+                city="Pune",
+                kyc_status="Verified",
+                otp_verified=True,
+            ),
+            CustomerProfile(
+                user_id=fb_officer.id,
+                full_name="Sunil Pawar (Claims Officer)",
+                dob=date(1988, 5, 10),
+                pan_encrypted=encrypt_pan("STAFF0005F"),
+                pan_masked=mask_pan("STAFF0005F"),
+                pin_code="411001",
+                city="Pune",
+                kyc_status="Verified",
+                otp_verified=True,
+            ),
+            CustomerProfile(
+                user_id=fb_manager.id,
+                full_name="Rahul Verma (Senior Claims Manager)",
+                dob=date(1982, 11, 2),
+                pan_encrypted=encrypt_pan("STAFF0006G"),
+                pan_masked=mask_pan("STAFF0006G"),
+                pin_code="411001",
+                city="Pune",
+                kyc_status="Verified",
+                otp_verified=True,
+            ),
+            CustomerProfile(
+                user_id=fb_underwriter.id,
+                full_name="Meena Iyer (Underwriter)",
+                dob=date(1985, 9, 15),
+                pan_encrypted=encrypt_pan("STAFF0007H"),
+                pan_masked=mask_pan("STAFF0007H"),
+                pin_code="400001",
+                city="Mumbai",
                 kyc_status="Verified",
                 otp_verified=True,
             ),
@@ -293,7 +355,25 @@ def seed_all(db: Session, force_reset: bool = False) -> None:
         nominee_share=100,
         address="Indiranagar, Bengaluru 560001",
     )
-    db.add_all([pol_neha, pol_priya])
+    pol_fb_customer = Policy(
+        policy_no="POL-HF-25-004580",
+        plan_id="BG-FS",
+        customer_id=fb_customer.id,
+        sum_insured=1000000,
+        start_date=date(2026, 11, 26),
+        end_date=date(2027, 11, 25),
+        customer_since=date(2026, 11, 26),
+        premium_paid=Decimal("23296"),
+        addons_json='["critical_illness","personal_accident"]',
+        status="Active",
+        free_look_end=date(2026, 12, 25),
+        wording_version="2026.1",
+        nominee_name="Aditya Kulkarni",
+        nominee_relationship="Spouse",
+        nominee_share=100,
+        address="Kothrud, Pune 411013",
+    )
+    db.add_all([pol_neha, pol_priya, pol_fb_customer])
     db.flush()
 
     m_neha = PolicyMember(
@@ -312,7 +392,15 @@ def seed_all(db: Session, force_reset: bool = False) -> None:
         relationship_type="self",
         declared_conditions="Knee condition (since 2024)",
     )
-    db.add_all([m_neha, m_priya])
+    m_fb = PolicyMember(
+        policy_id=pol_fb_customer.id,
+        name="Neha Kulkarni",
+        age=35,
+        dob=date(1991, 3, 14),
+        relationship_type="self",
+        declared_conditions="",
+    )
+    db.add_all([m_neha, m_priya, m_fb])
     db.flush()
 
     # 7. Demo Claims (CL-26-0388 to CL-26-0392)

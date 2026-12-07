@@ -152,7 +152,7 @@ export default function LandingQuotePage({ onStartQuickQuote }) {
       </div>
 
       <div style={{ textAlign: "center", fontSize: 11.5, color: "#64748b" }}>
-        *Illustrative starting rate. All insurers, plans, premiums and claim figures on Ek Insurance are synthetic demo data.
+        *Illustrative starting rate. Plans, premiums, waiting periods and claims are governed by Ek Insurance policy wordings.
       </div>
     </div>
   );

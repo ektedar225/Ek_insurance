@@ -1,9 +1,26 @@
 import json
+import logging
 import re
-from typing import Optional
+from typing import List, Optional, Tuple
 import httpx
 
 from app.config import get_settings
+from app.services.ai_guard import (
+    PrivacyViolation,
+    assert_safe_for_llm,
+    redact_for_llm,
+)
+
+logger = logging.getLogger("secureshield.ai")
+
+# Records what the privacy boundary stripped from the most recent outbound
+# call, so the caller can store it on the AiInteraction audit row.
+_LAST_REDACTIONS: List[str] = []
+
+
+def last_redactions() -> List[str]:
+    """Identifier kinds removed from the most recent outbound model call."""
+    return list(_LAST_REDACTIONS)
 
 
 def _extract_json_block(raw_text: str) -> dict:
@@ -81,10 +98,34 @@ async def _call_openai(system_prompt: str, user_prompt: str, json_mode: bool) ->
         return data["choices"][0]["message"]["content"]
 
 
+def _apply_privacy_boundary(system_prompt: str, user_prompt: str) -> Tuple[str, str]:
+    """Redact identifiers, then refuse the call if any high-risk one survives.
+
+    Every outbound model call passes through here, so a new caller cannot
+    leak personal data by forgetting to mask it first.
+    """
+    global _LAST_REDACTIONS
+
+    sys_res = redact_for_llm(system_prompt)
+    usr_res = redact_for_llm(user_prompt)
+
+    kinds = sorted(set(sys_res.redacted_kinds) | set(usr_res.redacted_kinds))
+    _LAST_REDACTIONS = kinds
+    if kinds:
+        logger.info("AI privacy boundary redacted: %s", ", ".join(kinds))
+
+    # Raises PrivacyViolation, which callers treat as "model unavailable"
+    # and answer from the deterministic path instead.
+    assert_safe_for_llm(sys_res.text, usr_res.text)
+    return sys_res.text, usr_res.text
+
+
 async def _dispatch_llm(system_prompt: str, user_prompt: str, json_mode: bool, simulate_offline: Optional[bool]) -> Optional[str]:
     settings = get_settings()
     if simulate_offline is True or settings.ai_simulate_offline:
         raise TimeoutError("AI service simulated offline / timeout")
+
+    system_prompt, user_prompt = _apply_privacy_boundary(system_prompt, user_prompt)
 
     order = []
     primary = (settings.llm_provider or "gemini").lower()
@@ -114,10 +155,27 @@ async def _dispatch_llm(system_prompt: str, user_prompt: str, json_mode: bool, s
 
 
 async def call_llm_json(system_prompt: str, user_prompt: str, simulate_offline: Optional[bool] = None) -> Optional[dict]:
+    """Ask for JSON, and retry once with a stricter instruction if it is malformed.
+
+    A second malformed reply raises, so the caller falls back deterministically.
+    """
     raw = await _dispatch_llm(system_prompt, user_prompt, json_mode=True, simulate_offline=simulate_offline)
     if not raw:
         return None
-    return _extract_json_block(raw)
+    try:
+        return _extract_json_block(raw)
+    except (json.JSONDecodeError, ValueError):
+        logger.warning("Malformed JSON from model; retrying once.")
+
+    retry_system = (
+        system_prompt
+        + "\n\nYour previous reply was not valid JSON. Reply with a single valid "
+        "JSON object and nothing else: no prose, no code fences, no comments."
+    )
+    raw_retry = await _dispatch_llm(retry_system, user_prompt, json_mode=True, simulate_offline=simulate_offline)
+    if not raw_retry:
+        return None
+    return _extract_json_block(raw_retry)
 
 
 async def call_llm_text(system_prompt: str, user_prompt: str, simulate_offline: Optional[bool] = None) -> Optional[str]:

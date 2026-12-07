@@ -2,48 +2,44 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, Eye, EyeOff, Flame, LogIn, UserPlus } from "lucide-react";
 import { apiFetch, setToken } from "../utils/api";
 import { KycVerified, RegisterDesk } from "./Illustrations";
-import { firebaseSignInWithGoogle, isFirebaseConfigured } from "../utils/firebase";
-
-const DEMO_ACCOUNTS = [
-  { label: "Neha Kulkarni (Customer)", email: "neha.kulkarni@example.com", role: "Customer" },
-  { label: "Priya Nair (Customer • 2025.2)", email: "priya.nair@example.com", role: "Customer" },
-  { label: "Sunil Pawar (Claims Officer ≤₹1L)", email: "sunil.pawar@ekinsurance.example", role: "Officer" },
-  { label: "Rahul Verma (Sr. Claims Manager)", email: "rahul.verma@ekinsurance.example", role: "Manager" },
-  { label: "Meena Iyer (Underwriter)", email: "meena.iyer@ekinsurance.example", role: "Underwriter" },
-  { label: "Ek Insurance Admin", email: "admin@ekinsurance.example", role: "Admin" },
-];
+import {
+  firebaseCreateUserWithEmail,
+  firebaseSignInWithEmail,
+  firebaseSignInWithGoogle,
+  isFirebaseConfigured,
+} from "../utils/firebase";
 
 export default function AuthKycPage({ initialMode = "register", onAuthSuccess, onContinueToPlans }) {
   const [mode, setMode] = useState(initialMode); // register, login, kyc_verified
   const [verifiedUser, setVerifiedUser] = useState(null);
 
-  useEffect(() => {
-    setMode(initialMode);
-  }, [initialMode]);
-
-  const [identifier, setIdentifier] = useState("neha.kulkarni@example.com");
-  const [loginPassword, setLoginPassword] = useState("Demo@1234");
+  const [emailLogin, setEmailLogin] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
 
   const [form, setForm] = useState({
-    full_name: "Neha Kulkarni",
-    dob: "1991-03-14",
-    mobile: "+91 98765 43210",
+    full_name: "",
+    dob: "",
+    mobile: "",
     email: "",
-    pan: "ABCDE1234F",
-    pin_code: "411013",
+    pan: "",
+    pin_code: "",
     city: "Pune",
     password: "",
     confirm_password: "",
-    otp_code: "123456",
     terms_accepted: true,
     kyc_consent: true,
     renewal_reminders_opt_in: true,
   });
 
-  const [otpVerifiedBadge, setOtpVerifiedBadge] = useState(true);
+  const [otpVerifiedBadge, setOtpVerifiedBadge] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    setMode(initialMode);
+    setError("");
+  }, [initialMode]);
 
   const validateRegisterInline = () => {
     const pan = form.pan.trim().toUpperCase();
@@ -65,7 +61,7 @@ export default function AuthKycPage({ initialMode = "register", onAuthSuccess, o
       return "Password and Confirm Password do not match.";
     }
     if (!form.terms_accepted || !form.kyc_consent) {
-      return "Terms & Privacy and KYC consent checkboxes are required.";
+      return "Terms & Conditions, Privacy Policy and KYC consent are required.";
     }
     return "";
   };
@@ -75,29 +71,22 @@ export default function AuthKycPage({ initialMode = "register", onAuthSuccess, o
     setError("");
     setLoading(true);
     try {
-      const res = await apiFetch("/api/auth/login", {
-        method: "POST",
-        body: JSON.stringify({ identifier, password: loginPassword }),
-      });
-      setToken(res.access_token);
-      onAuthSuccess(res.user);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleQuickDemo = async (email) => {
-    setError("");
-    setLoading(true);
-    try {
-      const res = await apiFetch("/api/auth/login", {
-        method: "POST",
-        body: JSON.stringify({ identifier: email, password: "Demo@1234" }),
-      });
-      setToken(res.access_token);
-      onAuthSuccess(res.user);
+      if (isFirebaseConfigured()) {
+        const idToken = await firebaseSignInWithEmail(emailLogin.trim(), loginPassword);
+        const res = await apiFetch("/api/auth/firebase", {
+          method: "POST",
+          body: JSON.stringify({ id_token: idToken, portal: "customer" }),
+        });
+        setToken(res.access_token);
+        onAuthSuccess(res.user);
+      } else {
+        const res = await apiFetch("/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ identifier: emailLogin.trim(), password: loginPassword }),
+        });
+        setToken(res.access_token);
+        onAuthSuccess(res.user);
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -115,13 +104,36 @@ export default function AuthKycPage({ initialMode = "register", onAuthSuccess, o
     setError("");
     setLoading(true);
     try {
-      const res = await apiFetch("/api/auth/register", {
-        method: "POST",
-        body: JSON.stringify(form),
-      });
-      setToken(res.access_token);
-      setVerifiedUser(res.user);
-      setMode("kyc_verified");
+      if (isFirebaseConfigured()) {
+        const idToken = await firebaseCreateUserWithEmail(form.email.trim(), form.password);
+        const res = await apiFetch("/api/auth/firebase-register", {
+          method: "POST",
+          body: JSON.stringify({
+            id_token: idToken,
+            full_name: form.full_name,
+            dob: form.dob,
+            mobile: form.mobile,
+            pan: form.pan,
+            pin_code: form.pin_code,
+            city: form.city,
+            otp_verified: otpVerifiedBadge,
+            terms_accepted: form.terms_accepted,
+            kyc_consent: form.kyc_consent,
+            renewal_reminders_opt_in: form.renewal_reminders_opt_in,
+          }),
+        });
+        setToken(res.access_token);
+        setVerifiedUser(res.user);
+        setMode("kyc_verified");
+      } else {
+        const res = await apiFetch("/api/auth/register", {
+          method: "POST",
+          body: JSON.stringify(form),
+        });
+        setToken(res.access_token);
+        setVerifiedUser(res.user);
+        setMode("kyc_verified");
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -129,7 +141,7 @@ export default function AuthKycPage({ initialMode = "register", onAuthSuccess, o
     }
   };
 
-  /* Screen 4: KYC Verification (Simulated) */
+  /* Screen 4: KYC Verification */
   if (mode === "kyc_verified" && verifiedUser) {
     return (
       <div style={{ maxWidth: 980, margin: "18px auto" }}>
@@ -196,8 +208,7 @@ export default function AuthKycPage({ initialMode = "register", onAuthSuccess, o
   }
 
   return (
-    <div style={{ maxWidth: 1040, margin: "8px auto" }}>
-      {/* Header with inline 3-step stepper matching Screen 3 */}
+    <div style={{ maxWidth: 1000, margin: "12px auto" }}>
       <div
         style={{
           display: "flex",
@@ -215,7 +226,7 @@ export default function AuthKycPage({ initialMode = "register", onAuthSuccess, o
           <p style={{ margin: "4px 0 0", fontSize: 13.5, color: "#4b5e7a" }}>
             {mode === "register"
               ? "Register with KYC to buy, manage and track your policy."
-              : "Access your policies, claims tracker, and Ek Insurance AI."}
+              : "Sign in with your Ek Insurance account credentials or Google."}
           </p>
         </div>
 
@@ -244,72 +255,83 @@ export default function AuthKycPage({ initialMode = "register", onAuthSuccess, o
       </div>
 
       {mode === "login" ? (
-        <div className="grid-2" style={{ alignItems: "start" }}>
-          <form className="card" onSubmit={handleLogin}>
-            <RegisterDesk style={{ width: "100%", maxWidth: 220, display: "block", margin: "-10px auto 4px" }} />
-            <div style={{ marginBottom: 14 }}>
-              <label className="label">Email or Mobile</label>
-              <input className="input" value={identifier} onChange={(e) => setIdentifier(e.target.value)} required />
-            </div>
-            <div style={{ marginBottom: 16 }}>
-              <label className="label">Password</label>
-              <input className="input" type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} required />
-            </div>
-            {error && <div style={{ background: "var(--red-bg)", color: "var(--red)", padding: "10px 12px", borderRadius: 10, fontSize: 13, marginBottom: 14 }}>{error}</div>}
-            <button type="submit" className="btn btn-primary" style={{ width: "100%" }} disabled={loading}>
-              {loading ? "Signing in..." : "Sign In"}
-            </button>
-            <button
-              type="button"
-              className="btn btn-outline"
-              style={{ width: "100%", marginTop: 10 }}
-              disabled={loading || !isFirebaseConfigured()}
-              onClick={async () => {
-                setError("");
-                setLoading(true);
-                try {
-                  const idToken = await firebaseSignInWithGoogle();
-                  const res = await apiFetch("/api/auth/firebase", {
-                    method: "POST",
-                    body: JSON.stringify({ id_token: idToken, portal: "customer" }),
-                  });
-                  setToken(res.access_token);
-                  onAuthSuccess(res.user);
-                } catch (err) {
-                  setError(err.message);
-                } finally {
-                  setLoading(false);
-                }
-              }}
-            >
-              <Flame size={15} color="#ea580c" /> Continue with Google (Firebase)
-            </button>
-          </form>
-
-          <div className="card">
-            <h3 style={{ margin: "0 0 6px", fontSize: 16 }}>Quick Synthetic Demo Accounts</h3>
-            <p style={{ margin: "0 0 14px", fontSize: 12.5, color: "var(--muted)" }}>
-              Password for all demo accounts is <code>Demo@1234</code>:
-            </p>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {DEMO_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.email}
-                  type="button"
-                  className="btn btn-outline"
-                  style={{ justifyContent: "space-between", padding: "9px 14px" }}
-                  onClick={() => handleQuickDemo(acc.email)}
-                  disabled={loading}
-                >
-                  <span style={{ fontSize: 13 }}>{acc.label}</span>
-                  <span className="badge badge-blue">{acc.role}</span>
-                </button>
-              ))}
-            </div>
+        <div style={{ display: "grid", gridTemplateColumns: "0.85fr 1.15fr", gap: 32, alignItems: "center" }}>
+          <div style={{ display: "flex", justifyContent: "center" }}>
+            <RegisterDesk style={{ width: "100%", maxWidth: 320 }} />
           </div>
+
+          <form className="card" onSubmit={handleLogin} style={{ padding: "28px 30px" }}>
+            <h2 style={{ margin: "0 0 18px", fontSize: 20, color: "#0f2544" }}>Customer Sign In</h2>
+
+            <div style={{ marginBottom: 14 }}>
+              <label className="label">Email Address *</label>
+              <input
+                className="input"
+                type="email"
+                placeholder="customer@ekinsurance.com"
+                value={emailLogin}
+                onChange={(e) => setEmailLogin(e.target.value)}
+                required
+              />
+            </div>
+
+            <div style={{ marginBottom: 16 }}>
+              <label className="label">Password *</label>
+              <div style={{ position: "relative" }}>
+                <input
+                  className="input"
+                  type={showPw ? "text" : "password"}
+                  placeholder="Enter your password"
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPw(!showPw)}
+                  style={{ position: "absolute", right: 10, top: 10, background: "none", border: "none", cursor: "pointer", color: "#64748b" }}
+                >
+                  {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </div>
+
+            {error && <div style={{ background: "var(--red-bg)", color: "var(--red)", padding: "10px 12px", borderRadius: 10, fontSize: 13, marginBottom: 14 }}>{error}</div>}
+
+            <button type="submit" className="btn btn-primary" style={{ width: "100%", padding: "11px 16px" }} disabled={loading}>
+              {loading ? "Authenticating..." : "Sign In"}
+            </button>
+
+            {isFirebaseConfigured() && (
+              <button
+                type="button"
+                className="btn btn-outline"
+                style={{ width: "100%", marginTop: 10 }}
+                disabled={loading}
+                onClick={async () => {
+                  setError("");
+                  setLoading(true);
+                  try {
+                    const idToken = await firebaseSignInWithGoogle();
+                    const res = await apiFetch("/api/auth/firebase", {
+                      method: "POST",
+                      body: JSON.stringify({ id_token: idToken, portal: "customer" }),
+                    });
+                    setToken(res.access_token);
+                    onAuthSuccess(res.user);
+                  } catch (err) {
+                    setError(err.message);
+                  } finally {
+                    setLoading(false);
+                  }
+                }}
+              >
+                <Flame size={15} color="#ea580c" /> Continue with Google
+              </button>
+            )}
+          </form>
         </div>
       ) : (
-        /* Screen 3: Registration & KYC – Step 1 */
         <div style={{ display: "grid", gridTemplateColumns: "0.72fr 1.28fr", gap: 28, alignItems: "center" }}>
           <div style={{ display: "flex", justifyContent: "center" }}>
             <RegisterDesk style={{ width: "100%", maxWidth: 290 }} />
@@ -319,7 +341,7 @@ export default function AuthKycPage({ initialMode = "register", onAuthSuccess, o
             <div className="grid-2" style={{ gap: 14 }}>
               <div>
                 <label className="label">Full Name (as on PAN) *</label>
-                <input className="input" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} placeholder="Neha Kulkarni" required />
+                <input className="input" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} placeholder="Full name as on PAN" required />
               </div>
               <div>
                 <label className="label">Date of Birth *</label>
@@ -328,11 +350,11 @@ export default function AuthKycPage({ initialMode = "register", onAuthSuccess, o
               <div>
                 <label className="label">Mobile Number *</label>
                 <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
-                  <input className="input" style={{ paddingRight: 108 }} value={form.mobile} onChange={(e) => setForm({ ...form, mobile: e.target.value })} required />
+                  <input className="input" style={{ paddingRight: 108 }} value={form.mobile} onChange={(e) => setForm({ ...form, mobile: e.target.value })} placeholder="+91 9876543210" required />
                   <button
                     type="button"
                     onClick={() => setOtpVerifiedBadge(true)}
-                    className="badge badge-green"
+                    className={`badge ${otpVerifiedBadge ? "badge-green" : "badge-blue"}`}
                     style={{ position: "absolute", right: 8, border: "none", cursor: "pointer" }}
                   >
                     {otpVerifiedBadge ? "✓ OTP Verified" : "Verify OTP"}
@@ -341,7 +363,7 @@ export default function AuthKycPage({ initialMode = "register", onAuthSuccess, o
               </div>
               <div>
                 <label className="label">Email Address *</label>
-                <input className="input" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="neha.kulkarni@example.com" required />
+                <input className="input" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="name@example.com" required />
               </div>
               <div>
                 <label className="label">PAN *</label>
@@ -349,12 +371,12 @@ export default function AuthKycPage({ initialMode = "register", onAuthSuccess, o
               </div>
               <div>
                 <label className="label">PIN Code *</label>
-                <input className="input" value={form.pin_code} onChange={(e) => setForm({ ...form, pin_code: e.target.value })} maxLength={6} required />
+                <input className="input" value={form.pin_code} onChange={(e) => setForm({ ...form, pin_code: e.target.value })} placeholder="411013" maxLength={6} required />
               </div>
               <div>
                 <label className="label">Password *</label>
                 <div style={{ position: "relative" }}>
-                  <input className="input" type={showPw ? "text" : "password"} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="••••••••" required />
+                  <input className="input" type={showPw ? "text" : "password"} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="Min 8 chars, upper & digit" required />
                   <button type="button" onClick={() => setShowPw(!showPw)} style={{ position: "absolute", right: 10, top: 10, background: "none", border: "none", cursor: "pointer", color: "#64748b" }}>
                     {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
@@ -363,7 +385,7 @@ export default function AuthKycPage({ initialMode = "register", onAuthSuccess, o
               <div>
                 <label className="label">Confirm Password *</label>
                 <div style={{ position: "relative" }}>
-                  <input className="input" type={showPw ? "text" : "password"} value={form.confirm_password} onChange={(e) => setForm({ ...form, confirm_password: e.target.value })} placeholder="••••••••" required />
+                  <input className="input" type={showPw ? "text" : "password"} value={form.confirm_password} onChange={(e) => setForm({ ...form, confirm_password: e.target.value })} placeholder="Confirm password" required />
                   <button type="button" onClick={() => setShowPw(!showPw)} style={{ position: "absolute", right: 10, top: 10, background: "none", border: "none", cursor: "pointer", color: "#64748b" }}>
                     {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
@@ -387,7 +409,7 @@ export default function AuthKycPage({ initialMode = "register", onAuthSuccess, o
               </label>
 
               <button type="submit" className="btn btn-primary" style={{ padding: "10px 26px" }} disabled={loading}>
-                {loading ? "Verifying..." : "Continue"}
+                {loading ? "Registering..." : "Continue"}
               </button>
             </div>
           </form>

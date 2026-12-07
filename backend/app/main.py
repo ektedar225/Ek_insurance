@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.database import Base, SessionLocal, engine
-from app.routers import admin, agents, ai, auth, claims, knowledge, payments, plans, policies, proposals
+from app.routers import admin, agents, ai, audit, auth, claims, knowledge, payments, plans, policies, proposals
 from app.seed import seed_all
 
 settings = get_settings()
@@ -22,8 +22,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Ek Insurance API",
-    description="Python FastAPI backend for Ek Insurance Marketplace (Use Case 2)",
+    title="SecureShield API",
+    description="Python FastAPI backend for SecureShield Marketplace",
     version="1.0.0",
     lifespan=lifespan,
 )
@@ -47,6 +47,7 @@ app.include_router(ai.router)
 app.include_router(knowledge.router)
 app.include_router(agents.router)
 app.include_router(admin.router)
+app.include_router(audit.router)
 
 
 @app.get("/api/health")

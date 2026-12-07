@@ -5,7 +5,14 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.database import get_db
 from app.models import CustomerProfile, User
-from app.schemas import AuthResponse, FirebaseAuthRequest, LoginRequest, RegisterRequest, UserSummary
+from app.schemas import (
+    AuthResponse,
+    FirebaseAuthRequest,
+    FirebaseRegisterRequest,
+    LoginRequest,
+    RegisterRequest,
+    UserSummary,
+)
 from app.security import (
     EMAIL_REGEX,
     MOBILE_REGEX,
@@ -123,8 +130,6 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
 def login(payload: LoginRequest, db: Session = Depends(get_db)):
     ident = payload.identifier.strip()
     ident_lower = ident.lower()
-    if ident_lower.endswith("@ekinsurance.com"):
-        ident_lower = ident_lower.replace("@ekinsurance.com", "@ekinsurance.example")
     mobile_norm = ident.replace(" ", "")
     if mobile_norm.isdigit() and len(mobile_norm) == 10:
         mobile_norm = f"+91{mobile_norm}"
@@ -153,7 +158,7 @@ async def firebase_login(payload: FirebaseAuthRequest, db: Session = Depends(get
         if not user or user.role != "admin":
             raise HTTPException(
                 status_code=403,
-                detail="Firebase account is not authorized as an Ek Insurance Admin.",
+                detail="Firebase account is not authorized as an SecureShield Admin.",
             )
     elif payload.portal == "claims_staff":
         if not user or user.role not in ("claims_officer", "senior_claims_manager", "underwriter", "admin"):
@@ -195,6 +200,69 @@ async def firebase_login(payload: FirebaseAuthRequest, db: Session = Depends(get
         raise HTTPException(status_code=403, detail="Account is deactivated.")
 
     log_audit(db, user.id, user.email, "FIREBASE_LOGIN", "User", str(user.id), f"Signed in via Firebase ({payload.portal})")
+    token = create_access_token(user)
+    return AuthResponse(access_token=token, user=_to_user_summary(user))
+
+
+@router.post("/firebase-register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
+async def firebase_register(payload: FirebaseRegisterRequest, db: Session = Depends(get_db)):
+    decoded = await verify_firebase_id_token(payload.id_token)
+    email_lower = decoded["email"].strip().lower()
+    firebase_uid = decoded["sub"]
+
+    if not payload.terms_accepted or not payload.kyc_consent:
+        raise HTTPException(status_code=400, detail="Terms & Privacy and KYC consent are required.")
+
+    pan_clean = payload.pan.strip().upper()
+    if not PAN_REGEX.match(pan_clean):
+        raise HTTPException(status_code=400, detail="PAN must be 10 characters: 5 letters, 4 digits, 1 letter (e.g. ABCDE1234F).")
+    if not PIN_REGEX.match(payload.pin_code.strip()):
+        raise HTTPException(status_code=400, detail="PIN code must be a valid 6-digit Indian postal code.")
+
+    mobile_clean = payload.mobile.strip().replace(" ", "")
+    if not MOBILE_REGEX.match(mobile_clean):
+        raise HTTPException(status_code=400, detail="Please enter a valid 10-digit Indian mobile number.")
+    if not mobile_clean.startswith("+91"):
+        mobile_clean = f"+91{mobile_clean}"
+
+    today = date.today()
+    age = today.year - payload.dob.year - ((today.month, today.day) < (payload.dob.month, payload.dob.day))
+    if age < 18:
+        raise HTTPException(status_code=400, detail="Applicant must be at least 18 years old to register.")
+
+    if db.query(User).filter(User.email == email_lower).first():
+        raise HTTPException(status_code=409, detail="An account with this email address already exists.")
+    if db.query(User).filter(User.mobile == mobile_clean).first():
+        raise HTTPException(status_code=409, detail="An account with this mobile number already exists.")
+
+    user = User(
+        role="customer",
+        email=email_lower,
+        mobile=mobile_clean,
+        password_hash=hash_password(firebase_uid + "_firebase"),
+        status="active",
+    )
+    db.add(user)
+    db.flush()
+
+    profile = CustomerProfile(
+        user_id=user.id,
+        full_name=payload.full_name.strip(),
+        dob=payload.dob,
+        pan_encrypted=encrypt_pan(pan_clean),
+        pan_masked=mask_pan(pan_clean),
+        pin_code=payload.pin_code.strip(),
+        city=(payload.city or "Pune").strip(),
+        kyc_status="Verified",
+        otp_verified=payload.otp_verified,
+        renewal_reminders_opt_in=payload.renewal_reminders_opt_in,
+        consent_at=datetime.utcnow(),
+    )
+    db.add(profile)
+    db.commit()
+    db.refresh(user)
+
+    log_audit(db, user.id, user.email, "CUSTOMER_FIREBASE_REGISTERED", "User", str(user.id), f"KYC Verified; PAN {profile.pan_masked}")
     token = create_access_token(user)
     return AuthResponse(access_token=token, user=_to_user_summary(user))
 

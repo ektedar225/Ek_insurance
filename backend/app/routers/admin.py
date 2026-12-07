@@ -1,3 +1,4 @@
+from datetime import date, datetime
 from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -7,14 +8,15 @@ from app.models import (
     AgentAction,
     AuditLog,
     Claim,
+    CustomerProfile,
     Plan,
     Policy,
     RatingBase,
     RatingFactor,
     User,
 )
-from app.schemas import UpdateRatingFactorRequest, UpdateUserRoleRequest
-from app.security import require_roles
+from app.schemas import CreateStaffUserRequest, UpdateRatingFactorRequest, UpdateUserRoleRequest
+from app.security import encrypt_pan, hash_password, require_roles
 from app.services.agent_service import _serialize_action, log_audit
 
 router = APIRouter(prefix="/api/admin", tags=["admin-and-staff"])
@@ -155,6 +157,49 @@ def list_users(
             for u in users
         ]
     }
+
+
+@router.post("/users")
+def create_staff_user(
+    payload: CreateStaffUserRequest,
+    user: User = Depends(require_roles("admin")),
+    db: Session = Depends(get_db),
+):
+    if payload.role not in VALID_ROLES:
+        raise HTTPException(status_code=400, detail=f"Invalid role. Allowed: {', '.join(sorted(VALID_ROLES))}")
+    email_lower = payload.email.strip().lower()
+    if db.query(User).filter(User.email == email_lower).first():
+        raise HTTPException(status_code=409, detail="User with this email already exists.")
+    mobile_clean = payload.mobile.strip()
+    if db.query(User).filter(User.mobile == mobile_clean).first():
+        mobile_clean = f"+9199{abs(hash(email_lower)) % 100000000:08d}"
+
+    new_user = User(
+        role=payload.role,
+        email=email_lower,
+        mobile=mobile_clean,
+        password_hash=hash_password("FirebaseManaged@2026"),
+        status="active",
+    )
+    db.add(new_user)
+    db.flush()
+    db.add(
+        CustomerProfile(
+            user_id=new_user.id,
+            full_name=payload.full_name.strip(),
+            dob=date(1990, 1, 1),
+            pan_encrypted=encrypt_pan("STAFF0000X"),
+            pan_masked="STAFF****X",
+            pin_code="411001",
+            city="Pune",
+            kyc_status="Verified",
+            otp_verified=True,
+            consent_at=datetime.utcnow(),
+        )
+    )
+    db.commit()
+    log_audit(db, user.id, user.email, "STAFF_USER_CREATED", "User", email_lower, f"Role={payload.role}")
+    return {"id": new_user.id, "email": new_user.email, "role": new_user.role, "status": new_user.status}
 
 
 @router.patch("/users/{target_user_id}/role")

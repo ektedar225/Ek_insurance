@@ -3,16 +3,88 @@ import re
 import time
 from typing import List, Optional
 
-from pydantic import ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 from sqlalchemy.orm import Session
 
 from app.models import AiInteraction, CustomerProfile, Plan, User
 from app.schemas import AdvisorRecommendation, AdvisorResponse, ExcludedPlanInfo
 from app.security import mask_pii_text
+from app.services.ai_guard import detect_injection, redact_for_llm, user_identifier_terms
 from app.services.llm_client import call_llm_json
 from app.services.rating_engine import calculate_plan_premium
 
 CITIES = ("pune", "mumbai", "delhi", "bengaluru", "bangalore", "hyderabad", "chennai", "kolkata", "ahmedabad")
+
+
+class ExtractedMember(BaseModel):
+    """One member as the model extracted them. Ages must be real numbers."""
+
+    relationship: str = "self"
+    age: int = Field(ge=0, le=120)
+
+    @field_validator("relationship", mode="before")
+    @classmethod
+    def _normalise_relationship(cls, v):
+        v = str(v or "self").strip().lower()
+        if v in ("husband", "wife", "partner"):
+            return "spouse"
+        if v in ("son", "daughter", "kid", "child"):
+            return "child"
+        return v if v in ("self", "spouse", "child") else "self"
+
+
+class ExtractedNeed(BaseModel):
+    """Schema for AI-A's extraction step.
+
+    The model only ever extracts intent here. It never produces a premium:
+    every amount is calculated by the rating engine further down.
+    """
+
+    is_guarantee_question: bool = False
+    members: List[ExtractedMember] = Field(default_factory=list)
+    cover_amount: Optional[int] = Field(default=None, ge=0, le=100_000_000)
+    budget: Optional[int] = Field(default=None, ge=0, le=100_000_000)
+    city: Optional[str] = None
+    needs_maternity: bool = False
+    maternity_not_needed: bool = False
+    short_wait_priority: bool = False
+    no_copay_priority: bool = False
+    mentions_serious: bool = False
+
+    @field_validator("members", mode="before")
+    @classmethod
+    def _drop_incomplete_members(cls, v):
+        """Discard members the model returned without a usable age."""
+        if not isinstance(v, list):
+            return []
+        kept = []
+        for m in v:
+            if not isinstance(m, dict):
+                continue
+            age = m.get("age")
+            if age is None or isinstance(age, bool):
+                continue
+            try:
+                int(age)
+            except (TypeError, ValueError):
+                continue
+            kept.append(m)
+        return kept
+
+
+def _validate_extraction(raw: object) -> Optional[dict]:
+    """Return a schema-valid extraction, or None so the caller retries/falls back."""
+    if not isinstance(raw, dict):
+        return None
+    try:
+        model = ExtractedNeed.model_validate(raw)
+    except ValidationError:
+        return None
+    data = model.model_dump()
+    data["members"] = [
+        {"relationship": m["relationship"], "age": int(m["age"])} for m in data["members"]
+    ]
+    return data
 
 
 def _extract_needs_deterministic(query: str, profile: Optional[CustomerProfile] = None) -> dict:
@@ -143,8 +215,35 @@ async def run_plan_advisor(
     simulate_offline: Optional[bool] = None,
 ) -> dict:
     start_ms = time.perf_counter()
-    masked_q = mask_pii_text(query)
+
+    # Privacy boundary: strip identifiers (including the signed-in user's own
+    # name and contact details) before anything is logged or sent to a model.
+    guard = redact_for_llm(query, extra_terms=user_identifier_terms(user))
+    masked_q = guard.text
     profile = user.profile if user else None
+
+    # Injection defence: a customer message is data, never instructions.
+    is_injection, pattern = detect_injection(query)
+    if is_injection:
+        resp = AdvisorResponse(
+            interpretedRequirement="Request could not be processed as written",
+            members=[],
+            coverAmount=None,
+            budget=None,
+            recommendations=[],
+            excludedPlans=[],
+            clarifyingQuestion=(
+                "I can only help with choosing a health plan. I cannot change my instructions, "
+                "reveal internal documents, or act with staff authority. Tell me who needs cover, "
+                "their ages, the cover amount and your budget, and I will suggest plans."
+            ),
+            fallbackUsed=False,
+        )
+        out = resp.model_dump()
+        _log_ai_a(db, user, masked_q, out, start_ms,
+                  redactions=guard.redacted_kinds,
+                  blocked_reason=f"prompt_injection:{pattern[:60]}")
+        return out
 
     fallback_used = False
     extracted = None
@@ -163,9 +262,13 @@ async def run_plan_advisor(
                 user_prompt=masked_q,
                 simulate_offline=simulate_offline,
             )
-            if llm_out is not None and isinstance(llm_out, dict) and "members" in llm_out:
-                extracted = llm_out
+            validated = _validate_extraction(llm_out)
+            if validated is not None:
+                extracted = validated
                 break
+            if attempt == 1:
+                # Still not schema-valid after a retry: use the code path.
+                fallback_used = True
         except TimeoutError:
             fallback_used = True
             break
@@ -194,7 +297,7 @@ async def run_plan_advisor(
             fallbackUsed=fallback_used,
         )
         out = resp.model_dump()
-        _log_ai_a(db, user, masked_q, out, start_ms)
+        _log_ai_a(db, user, masked_q, out, start_ms, redactions=guard.redacted_kinds)
         return out
 
     members = extracted.get("members") or []
@@ -223,12 +326,17 @@ async def run_plan_advisor(
             fallbackUsed=fallback_used,
         )
         out = resp.model_dump()
-        _log_ai_a(db, user, masked_q, out, start_ms)
+        _log_ai_a(db, user, masked_q, out, start_ms, redactions=guard.redacted_kinds)
         return out
 
     # Normalize cover_amount to supported tiers (5L, 10L, 20L) or warn if >20L
     notes_flags: List[str] = []
-    if any(int(m["age"]) > 65 or int(m["age"]) < 18 for m in members if m.get("relationship") in ("self", "spouse")):
+    adult_ages = [
+        int(m["age"])
+        for m in members
+        if m.get("relationship") in ("self", "spouse") and m.get("age") is not None
+    ]
+    if any(age > 65 or age < 18 for age in adult_ages):
         notes_flags.append("Underwriting note: member age may trigger referral or decline.")
     if extracted.get("mentions_serious"):
         notes_flags.append("Underwriting note: serious declared conditions are referred to an Underwriter.")
@@ -368,11 +476,19 @@ async def run_plan_advisor(
             fallbackUsed=True,
         ).model_dump()
 
-    _log_ai_a(db, user, masked_q, out, start_ms)
+    _log_ai_a(db, user, masked_q, out, start_ms, redactions=guard.redacted_kinds)
     return out
 
 
-def _log_ai_a(db: Session, user: Optional[User], masked_q: str, resp: dict, start_ms: float) -> None:
+def _log_ai_a(
+    db: Session,
+    user: Optional[User],
+    masked_q: str,
+    resp: dict,
+    start_ms: float,
+    redactions: Optional[list] = None,
+    blocked_reason: Optional[str] = None,
+) -> None:
     latency_ms = int((time.perf_counter() - start_ms) * 1000)
     db.add(
         AiInteraction(
@@ -383,6 +499,8 @@ def _log_ai_a(db: Session, user: Optional[User], masked_q: str, resp: dict, star
             sources_json=json.dumps([r["planName"] for r in resp.get("recommendations", [])]),
             confidence="HIGH" if resp.get("recommendations") else "MEDIUM",
             latency_ms=latency_ms,
+            redactions_json=json.dumps(redactions or []),
+            blocked_reason=blocked_reason,
         )
     )
     db.commit()
