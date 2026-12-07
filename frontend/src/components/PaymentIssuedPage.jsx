@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CheckCircle2, CreditCard, Lock, Printer, ShieldCheck, Smartphone, Landmark } from "lucide-react";
+import { CheckCircle2, CreditCard, Lock, Printer, ShieldCheck, Smartphone, Landmark, ArrowRight } from "lucide-react";
 import { apiFetch, formatCoverLabel, formatINR } from "../utils/api";
 import { PolicyIssued, PaymentPhone } from "./Illustrations";
 
@@ -45,49 +45,70 @@ export default function PaymentIssuedPage({ proposal, selectedPlan, user, onGoTo
     }
   };
 
+  /* Screen 9: Your Policy is Issued! */
   if (issuedResult?.policy) {
     const pol = issuedResult.policy;
     return (
-      <div style={{ maxWidth: 820, margin: "0 auto", display: "flex", flexDirection: "column", gap: 18 }}>
-        <div className="card" style={{ textAlign: "center", padding: 34, borderColor: "var(--emerald)", borderWidth: 2 }}>
-          <PolicyIssued style={{ width: "100%", maxWidth: 320, display: "block", margin: "-12px auto 0" }} />
-          <h2 style={{ margin: "0 0 6px", color: "var(--navy)" }}>Your Policy is Issued!</h2>
-          <p style={{ margin: "0 0 22px", color: "var(--muted)" }}>
-            Thank you, {user?.full_name}. Your Ek Insurance health policy is now active.
-            {issuedResult.idempotent_replay && (
-              <span className="badge badge-blue" style={{ marginLeft: 8 }}>Idempotent Replay (No Double Charge)</span>
-            )}
-          </p>
-
-          <div className="grid-4" style={{ textAlign: "left", background: "#f8fafc", padding: 18, borderRadius: 12, border: "1px solid var(--border)", marginBottom: 22 }}>
-            <div>
-              <div style={{ fontSize: 11.5, color: "var(--muted)" }}>Policy Number</div>
-              <div style={{ fontWeight: 800, color: "var(--navy)" }}>{pol.policy_no}</div>
-            </div>
-            <div>
-              <div style={{ fontSize: 11.5, color: "var(--muted)" }}>Policy Period</div>
-              <div style={{ fontWeight: 700, fontSize: 13 }}>{pol.start_date} → {pol.end_date}</div>
-            </div>
-            <div>
-              <div style={{ fontSize: 11.5, color: "var(--muted)" }}>Premium Paid</div>
-              <div style={{ fontWeight: 800, color: "var(--primary)" }}>{formatINR(pol.premium_paid)}</div>
-            </div>
-            <div>
-              <div style={{ fontSize: 11.5, color: "var(--muted)" }}>Free-Look Ends (30d)</div>
-              <div style={{ fontWeight: 700, color: "var(--emerald)" }}>{pol.free_look_end}</div>
-            </div>
+      <div style={{ maxWidth: 1020, margin: "12px auto", display: "flex", flexDirection: "column", gap: 18 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "0.72fr 1.28fr", gap: 28, alignItems: "center" }}>
+          <div style={{ display: "flex", justifyContent: "center" }}>
+            <PolicyIssued style={{ width: "100%", maxWidth: 300 }} />
           </div>
 
-          <div style={{ display: "flex", justifyContent: "center", gap: 12, flexWrap: "wrap" }}>
-            <button className="btn btn-outline" onClick={() => window.print()}>
-              <Printer size={16} /> Print Policy Certificate
-            </button>
-            <button className="btn btn-outline" onClick={() => setShowCardModal(!showCardModal)}>
-              <ShieldCheck size={16} /> Digital Health Card
-            </button>
-            <button className="btn btn-primary" onClick={onGoToPolicies}>
-              Go to My Policies →
-            </button>
+          <div className="card" style={{ padding: "28px 30px", textAlign: "center" }}>
+            <div style={{ width: 54, height: 54, borderRadius: "50%", background: "#eafaf1", color: "#10b981", display: "grid", placeItems: "center", margin: "0 auto 12px" }}>
+              <CheckCircle2 size={34} />
+            </div>
+            <h1 style={{ margin: "0 0 6px", fontSize: 28, fontWeight: 800, color: "#0f2544" }}>Your Policy is Issued!</h1>
+            <p style={{ margin: "0 0 20px", fontSize: 14, color: "#4b5e7a" }}>
+              Thank you, {user?.full_name?.split(" ")[0] || "Neha"}. Your health insurance policy is now active.
+              {issuedResult.idempotent_replay && (
+                <span className="badge badge-blue" style={{ marginLeft: 8 }}>Idempotent Replay</span>
+              )}
+            </p>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1.1fr 1.2fr 0.85fr 1fr",
+                gap: 10,
+                background: "#f3f7fd",
+                border: "1px solid #dce7f7",
+                borderRadius: 12,
+                padding: "14px 16px",
+                marginBottom: 20,
+                textAlign: "left",
+              }}
+            >
+              <div>
+                <div style={{ fontSize: 11.5, color: "#64748b" }}>Policy Number</div>
+                <div style={{ fontWeight: 700, fontSize: 13.5, color: "#0f2544" }}>{pol.policy_no}</div>
+              </div>
+              <div>
+                <div style={{ fontSize: 11.5, color: "#64748b" }}>Policy Period</div>
+                <div style={{ fontWeight: 700, fontSize: 13, color: "#0f2544" }}>{pol.start_date} – {pol.end_date}</div>
+              </div>
+              <div>
+                <div style={{ fontSize: 11.5, color: "#64748b" }}>Premium Paid</div>
+                <div style={{ fontWeight: 800, fontSize: 14, color: "#0f2544" }}>{formatINR(pol.premium_paid)}</div>
+              </div>
+              <div>
+                <div style={{ fontSize: 11.5, color: "#64748b" }}>Free-look Ends</div>
+                <div style={{ fontWeight: 700, fontSize: 13, color: "#059669" }}>{pol.free_look_end} (30 days)</div>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap" }}>
+              <button className="btn btn-outline btn-sm" onClick={() => window.print()}>
+                <Printer size={15} /> Download Policy (PDF)
+              </button>
+              <button className="btn btn-outline btn-sm" onClick={() => setShowCardModal(!showCardModal)}>
+                <ShieldCheck size={15} /> View Policy Details
+              </button>
+              <button className="btn btn-primary btn-sm" onClick={onGoToPolicies}>
+                Go to My Policies
+              </button>
+            </div>
           </div>
         </div>
 
@@ -114,84 +135,129 @@ export default function PaymentIssuedPage({ proposal, selectedPlan, user, onGoTo
     );
   }
 
+  /* Screen 8: Make Payment (3-column matching blueprint) */
   return (
-    <div style={{ maxWidth: 920, margin: "0 auto" }}>
-      <div className="card" style={{ marginBottom: 16, background: "#fffbeb", borderColor: "#fde68a", display: "flex", alignItems: "center", gap: 10 }}>
-        <Lock size={18} color="#d97706" />
-        <div style={{ fontSize: 13 }}>
-          <strong>Sandbox Payment Gateway:</strong> No real money is charged. Use test UPI ID <code>neha.kulkarni@okbank</code>. Idempotency key <code>{idempotencyKey}</code> prevents duplicate charges on double-clicks.
-        </div>
+    <div style={{ maxWidth: 1040, margin: "8px auto" }}>
+      <div style={{ marginBottom: 18 }}>
+        <h1 style={{ margin: 0, fontSize: 28, fontWeight: 800, color: "#0f2544" }}>Make Payment</h1>
+        <p style={{ margin: "3px 0 0", fontSize: 13.5, color: "#4b5e7a" }}>
+          Complete your purchase to issue the policy.
+        </p>
       </div>
 
-      <div className="grid-2" style={{ alignItems: "start" }}>
-        <div className="card">
-          <h2 style={{ margin: "0 0 2px", color: "var(--navy)" }}>Make Payment</h2>
-          <p style={{ margin: "0 0 6px", fontSize: 12.5, color: "var(--muted)" }}>
-            Complete your purchase to issue the policy.
-          </p>
-          <PaymentPhone style={{ width: "100%", maxWidth: 230, display: "block", margin: "-8px auto 4px" }} />
+      <div style={{ display: "grid", gridTemplateColumns: "0.75fr 1.15fr 0.95fr", gap: 20, alignItems: "start" }}>
+        <div style={{ display: "flex", justifyContent: "center" }}>
+          <PaymentPhone style={{ width: "100%", maxWidth: 240 }} />
+        </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
-            <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: 14, borderRadius: 12, border: method === "upi" ? "1.5px solid var(--primary)" : "1px solid var(--border)", cursor: "pointer" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        {/* Center Payment Method Card */}
+        <div className="card" style={{ padding: "20px 22px" }}>
+          <h3 style={{ margin: "0 0 14px", fontSize: 16, fontWeight: 700, color: "#0f2544" }}>Payment Method</h3>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <label
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "13px 14px",
+                borderRadius: 12,
+                border: method === "upi" ? "1.5px solid #2261e2" : "1px solid #dbe6f5",
+                background: method === "upi" ? "#f4f8ff" : "#fff",
+                cursor: "pointer",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
                 <input type="radio" checked={method === "upi"} onChange={() => setMethod("upi")} />
-                <Smartphone size={18} color="#1a64db" />
-                <div><strong>UPI (Recommended)</strong><div style={{ fontSize: 12, color: "var(--muted)" }}>Instant sandbox verification</div></div>
+                <Smartphone size={17} color="#1a64db" />
+                <strong style={{ fontSize: 13.5 }}>UPI (Recommended)</strong>
               </div>
-              <span className="badge badge-blue">Test UPI</span>
+              <span style={{ fontSize: 11, color: "#5b677a", fontWeight: 600 }}>GPay · PhonePe · Paytm</span>
             </label>
+
             {method === "upi" && (
-              <div style={{ paddingLeft: 12 }}>
-                <label className="label">UPI ID</label>
+              <div style={{ paddingLeft: 6 }}>
+                <label className="label">Test UPI ID</label>
                 <input className="input" value={upiId} onChange={(e) => setUpiId(e.target.value)} />
               </div>
             )}
 
-            <label style={{ display: "flex", alignItems: "center", gap: 10, padding: 14, borderRadius: 12, border: method === "card" ? "1.5px solid var(--primary)" : "1px solid var(--border)", cursor: "pointer" }}>
-              <input type="radio" checked={method === "card"} onChange={() => setMethod("card")} />
-              <CreditCard size={18} color="#1a64db" />
-              <strong>Debit / Credit Card (Sandbox)</strong>
+            <label
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "13px 14px",
+                borderRadius: 12,
+                border: method === "card" ? "1.5px solid #2261e2" : "1px solid #dbe6f5",
+                background: method === "card" ? "#f4f8ff" : "#fff",
+                cursor: "pointer",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
+                <input type="radio" checked={method === "card"} onChange={() => setMethod("card")} />
+                <CreditCard size={17} color="#1a64db" />
+                <strong style={{ fontSize: 13.5 }}>Debit / Credit Card</strong>
+              </div>
+              <span style={{ fontSize: 11, color: "#5b677a", fontWeight: 700 }}>VISA · MC</span>
             </label>
 
-            <label style={{ display: "flex", alignItems: "center", gap: 10, padding: 14, borderRadius: 12, border: method === "net_banking" ? "1.5px solid var(--primary)" : "1px solid var(--border)", cursor: "pointer" }}>
+            <label
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 9,
+                padding: "13px 14px",
+                borderRadius: 12,
+                border: method === "net_banking" ? "1.5px solid #2261e2" : "1px solid #dbe6f5",
+                background: method === "net_banking" ? "#f4f8ff" : "#fff",
+                cursor: "pointer",
+              }}
+            >
               <input type="radio" checked={method === "net_banking"} onChange={() => setMethod("net_banking")} />
-              <Landmark size={18} color="#1a64db" />
-              <strong>Net Banking (Sandbox)</strong>
+              <Landmark size={17} color="#1a64db" />
+              <strong style={{ fontSize: 13.5 }}>Net Banking</strong>
             </label>
-          </div>
-
-          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, marginBottom: 14 }}>
-            <input type="checkbox" checked={freeLookAck} onChange={(e) => setFreeLookAck(e.target.checked)} />
-            I acknowledge the 30-day free-look period from policy receipt.
-          </label>
-
-          {error && <div style={{ background: "var(--red-bg)", color: "var(--red)", padding: "10px 14px", borderRadius: 10, marginBottom: 14, fontSize: 13 }}>{error}</div>}
-
-          <div style={{ display: "flex", gap: 10 }}>
-            <button className="btn btn-primary" style={{ flex: 1 }} onClick={() => handlePay("success")} disabled={loading}>
-              {loading ? "Processing..." : `Pay ${formatINR(proposal.total_payable)}`}
-            </button>
-            <button className="btn btn-outline" onClick={() => handlePay("fail")} disabled={loading}>
-              Simulate Decline
-            </button>
           </div>
         </div>
 
-        <div className="card">
-          <h3 style={{ margin: "0 0 12px" }}>Order Summary</h3>
-          <table className="table">
-            <tbody>
-              <tr><td>Proposal</td><td style={{ textAlign: "right", fontWeight: 600 }}>{proposal.proposal_no}</td></tr>
-              <tr><td>Plan</td><td style={{ textAlign: "right", fontWeight: 600 }}>{selectedPlan?.name || proposal.plan_name}</td></tr>
-              <tr><td>Cover Amount</td><td style={{ textAlign: "right", fontWeight: 600 }}>{formatCoverLabel(proposal.sum_insured)}</td></tr>
-              <tr><td>Policy Period</td><td style={{ textAlign: "right" }}>26 Nov 2026 – 25 Nov 2027</td></tr>
-              <tr><td>Free-look Period</td><td style={{ textAlign: "right" }}>30 days (ends 25 Dec 2026)</td></tr>
-              <tr style={{ background: "var(--primary-light)" }}>
-                <td><strong>Total Payable</strong></td>
-                <td style={{ textAlign: "right", fontWeight: 800, fontSize: 19, color: "var(--primary)" }}>{formatINR(proposal.total_payable)}</td>
-              </tr>
-            </tbody>
-          </table>
+        {/* Right Order Summary + Pay CTA */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <div className="card" style={{ padding: "20px 22px" }}>
+            <h3 style={{ margin: "0 0 12px", fontSize: 16, fontWeight: 700, color: "#0f2544" }}>Order Summary</h3>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10, fontSize: 13.5 }}>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span>Plan</span><strong>{selectedPlan?.name || proposal.plan_name}</strong>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span>Cover Amount</span><strong>{formatCoverLabel(proposal.sum_insured)}</strong>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span>Policy Period</span><span>26 Nov 2026 – 25 Nov 2027</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span>Taxes</span><strong>₹0</strong>
+              </div>
+              <div style={{ borderTop: "1px solid #e6eef9", paddingTop: 10, display: "flex", justifyContent: "space-between", fontSize: 16 }}>
+                <strong>Total Payable</strong>
+                <strong style={{ color: "#0f2544" }}>{formatINR(proposal.total_payable)}</strong>
+              </div>
+            </div>
+          </div>
+
+          <label style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, color: "#4b5e7a" }}>
+            <input type="checkbox" checked={freeLookAck} onChange={(e) => setFreeLookAck(e.target.checked)} />
+            Sandbox payment only — no real money will be charged.
+          </label>
+
+          {error && <div style={{ background: "var(--red-bg)", color: "var(--red)", padding: "9px 12px", borderRadius: 10, fontSize: 12.5 }}>{error}</div>}
+
+          <button className="btn btn-primary" style={{ width: "100%", padding: "12px 18px", fontSize: 15 }} onClick={() => handlePay("success")} disabled={loading}>
+            {loading ? "Processing..." : `Pay ${formatINR(proposal.total_payable)}`} <ArrowRight size={16} />
+          </button>
+
+          <button className="btn btn-ghost btn-sm" onClick={() => handlePay("fail")} disabled={loading}>
+            <Lock size={13} /> Simulate Payment Decline
+          </button>
         </div>
       </div>
     </div>

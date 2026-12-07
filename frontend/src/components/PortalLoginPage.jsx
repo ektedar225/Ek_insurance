@@ -9,12 +9,11 @@ import {
   Users,
   ArrowLeft,
   Flame,
-  MonitorCheck,
-  ClipboardList,
   Link2,
   KeyRound,
   ArrowRightLeft,
 } from "lucide-react";
+import { AiAssistant, ClaimTracking } from "./Illustrations";
 import { apiFetch, setToken } from "../utils/api";
 import {
   firebaseSignInWithEmail,
@@ -165,26 +164,26 @@ export default function PortalLoginPage({ portal = "admin", onAuthSuccess, onBac
   };
 
   return (
-    <div style={{ maxWidth: 1040, margin: "24px auto", padding: "0 12px" }}>
+    <div style={{ maxWidth: 1040, margin: "10px auto", padding: "0 12px" }}>
       <div
         className="card"
         style={{
-          padding: 36,
+          padding: 28,
           background: "linear-gradient(135deg, #f4f8ff 0%, #eef5ff 55%, #ffffff 100%)",
           display: "grid",
           gridTemplateColumns: "1.08fr 0.92fr",
-          gap: 36,
+          gap: 30,
           alignItems: "center",
         }}
       >
         {/* Left Portal Info Column */}
         <div>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10, marginBottom: 18 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <div className="brand-icon">EK</div>
+              <div className="brand-icon"><Shield size={19} strokeWidth={2.6} /></div>
               <div>
-                <div style={{ fontWeight: 800, fontSize: 20, color: "var(--navy)" }}>Ek Insurance®</div>
-                <div style={{ fontSize: 12, color: "var(--muted)" }}>Insurance Marketplace</div>
+                <div style={{ fontWeight: 800, fontSize: 19, color: "var(--navy)" }}>Ek Insurance</div>
+                <div style={{ fontSize: 11.5, color: "var(--muted)" }}>Insurance Marketplace</div>
               </div>
             </div>
             <span className="badge badge-blue">
@@ -192,23 +191,17 @@ export default function PortalLoginPage({ portal = "admin", onAuthSuccess, onBac
             </span>
           </div>
 
-          <h1 style={{ margin: "0 0 10px", fontSize: 32, color: "var(--navy)", fontWeight: 800 }}>{meta.title}</h1>
-          <p style={{ margin: "0 0 20px", fontSize: 15, color: "var(--muted)", maxWidth: 440 }}>{meta.subtitle}</p>
+          <h1 style={{ margin: "0 0 8px", fontSize: 28, color: "var(--navy)", fontWeight: 800 }}>{meta.title}</h1>
+          <p style={{ margin: "0 0 16px", fontSize: 14.5, color: "var(--muted)", maxWidth: 440 }}>{meta.subtitle}</p>
 
           <div style={{ display: "flex", gap: 20, alignItems: "center", marginBottom: 18 }}>
             <div
               style={{
-                width: 92,
-                height: 92,
-                borderRadius: 20,
-                background: "#e0ecff",
-                display: "grid",
-                placeItems: "center",
-                color: "var(--primary)",
+                width: 116,
                 flexShrink: 0,
               }}
             >
-              {portal === "admin" ? <MonitorCheck size={44} /> : <ClipboardList size={44} />}
+              {portal === "admin" ? <AiAssistant /> : <ClaimTracking />}
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -250,6 +243,7 @@ export default function PortalLoginPage({ portal = "admin", onAuthSuccess, onBac
                   <button
                     type="button"
                     className="btn btn-outline btn-sm"
+                    style={{ whiteSpace: "nowrap" }}
                     onClick={() => handleQuickDemo(cred.email, cred.password)}
                     disabled={loading}
                   >

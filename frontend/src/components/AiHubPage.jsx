@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Bot, BookOpen, Send, AlertCircle, Sparkles, WifiOff } from "lucide-react";
+import { Bot, Send, AlertCircle, CheckCircle2, WifiOff, ChevronDown } from "lucide-react";
 import { apiFetch, formatINR } from "../utils/api";
 import { AiAssistant } from "./Illustrations";
 
@@ -11,7 +11,7 @@ const ADVISOR_PROMPTS = [
 ];
 
 const RAG_PROMPTS = [
-  "What is the waiting period for existing conditions on my plan?",
+  "What is the waiting period for pre-existing diseases in Family Shield?",
   "Can I cancel and get my money back?",
   "How is my premium calculated?",
   "Which documents do I need for a cashless claim?",
@@ -21,7 +21,7 @@ const RAG_PROMPTS = [
 
 export default function AiHubPage({
   user,
-  initialTab = "advisor",
+  initialTab = "rag",
   initialPlanFilter = "BG-FS",
   onGetQuoteFromAdvisor,
   onCompareFromAdvisor,
@@ -29,17 +29,16 @@ export default function AiHubPage({
   const [tab, setTab] = useState(initialTab);
   const [simulateOffline, setSimulateOffline] = useState(false);
 
-  // AI-A state
   const [advisorQuery, setAdvisorQuery] = useState(ADVISOR_PROMPTS[0]);
   const [advisorRes, setAdvisorRes] = useState(null);
   const [advisorLoading, setAdvisorLoading] = useState(false);
 
-  // AI-B state
-  const [ragQuestion, setRagQuestion] = useState(RAG_PROMPTS[0]);
+  const [ragQuestion, setRagQuestion] = useState("");
   const [planFilter, setPlanFilter] = useState(initialPlanFilter);
   const [ragHistory, setRagHistory] = useState([]);
-  const [ragRes, setRagRes] = useState(null);
+  const [ragFeed, setRagFeed] = useState([]);
   const [ragLoading, setRagLoading] = useState(false);
+  const [showChunks, setShowChunks] = useState(false);
 
   const runAdvisor = async (q = advisorQuery) => {
     setAdvisorLoading(true);
@@ -55,77 +54,271 @@ export default function AiHubPage({
   };
 
   const runRag = async (q = ragQuestion) => {
+    const cleanQ = q.trim();
+    if (!cleanQ) return;
+    setRagQuestion("");
     setRagLoading(true);
     try {
       const res = await apiFetch("/api/ai/knowledge/ask", {
         method: "POST",
         body: JSON.stringify({
-          question: q,
+          question: cleanQ,
           plan_id: planFilter || null,
           conversation_history: ragHistory,
           simulate_offline: simulateOffline,
         }),
       });
-      setRagRes(res);
-      setRagHistory((prev) => [...prev.slice(-4), { role: "user", content: q }, { role: "assistant", content: res.answer }]);
+      setRagFeed((prev) => [...prev, { question: cleanQ, response: res }]);
+      setRagHistory((prev) => [...prev.slice(-4), { role: "user", content: cleanQ }, { role: "assistant", content: res.answer }]);
     } finally {
       setRagLoading(false);
     }
   };
 
+  const latestRag = ragFeed.length > 0 ? ragFeed[ragFeed.length - 1].response : null;
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-      <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
-        <AiAssistant className="spot-art-sm" />
-        <div style={{ display: "flex", gap: 8 }}>
-          <button className={`btn ${tab === "advisor" ? "btn-primary" : "btn-outline"}`} onClick={() => setTab("advisor")}>
-            <Bot size={17} /> Plan Advisor (AI-A)
-          </button>
-          <button className={`btn ${tab === "rag" ? "btn-primary" : "btn-outline"}`} onClick={() => setTab("rag")}>
-            <BookOpen size={17} /> Policy Knowledge (RAG • AI-B)
-          </button>
+    <div className="card" style={{ padding: 0, overflow: "hidden", display: "flex", flexDirection: "column", minHeight: tab === "rag" ? 520 : "auto" }}>
+      {/* Top Tabs matching Screen 12 */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          borderBottom: "1px solid #dbe6f5",
+          padding: "0 22px",
+          background: "#ffffff",
+          flexWrap: "wrap",
+          gap: 10,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+          <AiAssistant style={{ width: 46, flexShrink: 0 }} />
+          <div style={{ display: "flex", gap: 26 }}>
+            <button
+              type="button"
+              onClick={() => setTab("advisor")}
+              style={{
+                background: "none",
+                border: "none",
+                borderBottom: tab === "advisor" ? "2.5px solid #2261e2" : "2.5px solid transparent",
+                padding: "15px 4px",
+                fontWeight: 700,
+                fontSize: 15,
+                color: tab === "advisor" ? "#2261e2" : "#5b677a",
+                cursor: "pointer",
+              }}
+            >
+              Plan Advisor (AI)
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("rag")}
+              style={{
+                background: "none",
+                border: "none",
+                borderBottom: tab === "rag" ? "2.5px solid #2261e2" : "2.5px solid transparent",
+                padding: "15px 4px",
+                fontWeight: 700,
+                fontSize: 15,
+                color: tab === "rag" ? "#2261e2" : "#5b677a",
+                cursor: "pointer",
+              }}
+            >
+              Policy Knowledge (RAG)
+            </button>
+          </div>
         </div>
 
-        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 600, color: simulateOffline ? "var(--red)" : "var(--muted)", cursor: "pointer" }}>
-          <input type="checkbox" checked={simulateOffline} onChange={(e) => setSimulateOffline(e.target.checked)} />
-          <WifiOff size={15} /> Simulate AI Service Offline / Fallback
-        </label>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          {tab === "rag" && (
+            <select
+              className="select"
+              style={{ width: "auto", padding: "6px 34px 6px 10px", fontSize: 12.5 }}
+              value={planFilter}
+              onChange={(e) => setPlanFilter(e.target.value)}
+            >
+              <option value="">Plan: Auto / My Policy</option>
+              <option value="BG-FS">Plan: Family Shield</option>
+              <option value="OR-CP">Plan: Care Plus</option>
+              <option value="OR-CB">Plan: Care Basic</option>
+              <option value="HL-PH">Plan: Premier Health</option>
+            </select>
+          )}
+          <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, color: simulateOffline ? "var(--red)" : "#5b677a", cursor: "pointer" }}>
+            <input type="checkbox" checked={simulateOffline} onChange={(e) => setSimulateOffline(e.target.checked)} />
+            <WifiOff size={13} /> Offline Fallback
+          </label>
+        </div>
       </div>
 
-      {tab === "advisor" ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div className="card">
-            <h3 style={{ margin: "0 0 8px", color: "var(--navy)" }}>AI Plan Advisor — Describe Your Family & Priorities</h3>
-            <p style={{ margin: "0 0 12px", fontSize: 13, color: "var(--muted)" }}>
-              Returns structured JSON recommendations with every premium calculated by the Python rating engine (never guessed by the AI).
-            </p>
-
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
-              {ADVISOR_PROMPTS.map((p, idx) => (
+      {tab === "rag" ? (
+        <>
+          {/* Chat Conversation Area matching Screen 12 */}
+          <div style={{ flex: 1, padding: "22px 24px", background: "#f8fbff", display: "flex", flexDirection: "column", gap: 16, overflowY: "auto" }}>
+            {/* Quick sample question chips */}
+            <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
+              {RAG_PROMPTS.map((p, idx) => (
                 <button
                   key={idx}
                   type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => {
-                    setAdvisorQuery(p);
-                    runAdvisor(p);
-                  }}
+                  className="btn btn-outline btn-sm"
+                  style={{ fontSize: 11.5, padding: "5px 10px" }}
+                  onClick={() => runRag(p)}
                 >
-                  <Sparkles size={13} /> Sample {idx + 1}: {p.slice(0, 42)}...
+                  {p}
                 </button>
               ))}
             </div>
 
-            <div style={{ display: "flex", gap: 10 }}>
-              <textarea className="textarea" rows={2} value={advisorQuery} onChange={(e) => setAdvisorQuery(e.target.value)} />
-              <button className="btn btn-primary" onClick={() => runAdvisor()} disabled={advisorLoading}>
-                <Send size={16} /> {advisorLoading ? "Thinking..." : "Ask Advisor"}
+            {ragFeed.length === 0 && (
+              <div style={{ color: "#64748b", fontSize: 13.5, padding: "12px 0" }}>
+                Ask any question about Ek Insurance policy wordings, waiting periods, cashless documents, renewals, or refunds.
+              </div>
+            )}
+
+            {ragFeed.map((item, idx) => {
+              const r = item.response;
+              return (
+                <div key={idx} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                  {/* Right-aligned blue question bubble */}
+                  <div
+                    style={{
+                      alignSelf: "flex-end",
+                      background: "#dbeafe",
+                      color: "#0f2544",
+                      padding: "11px 16px",
+                      borderRadius: "14px 14px 4px 14px",
+                      fontSize: 14,
+                      fontWeight: 500,
+                      maxWidth: "75%",
+                    }}
+                  >
+                    {item.question}
+                  </div>
+
+                  {/* Left-aligned assistant answer card */}
+                  <div
+                    style={{
+                      alignSelf: "flex-start",
+                      background: "#ffffff",
+                      border: "1px solid #dbe6f5",
+                      borderRadius: 14,
+                      padding: "16px 18px",
+                      maxWidth: "88%",
+                      display: "flex",
+                      gap: 12,
+                      boxShadow: "0 4px 14px rgba(15, 37, 68, 0.04)",
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: 32,
+                        height: 32,
+                        borderRadius: "50%",
+                        background: "#e7f0ff",
+                        color: "#2261e2",
+                        display: "grid",
+                        placeItems: "center",
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Bot size={17} />
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontSize: 14, color: "#0f2544", lineHeight: 1.55, marginBottom: 10 }}>
+                        {r.answer}
+                      </div>
+
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, fontSize: 12 }}>
+                        <div style={{ color: "#4b5e7a" }}>
+                          <strong>Source:</strong>{" "}
+                          {r.sources?.length > 0
+                            ? r.sources.map((s) => `${s.document} (v${s.version}) · ${s.section}`).join("; ")
+                            : `No approved customer source (${user?.role || "guest"})`}
+                        </div>
+
+                        <span className={`badge ${r.confidence === "HIGH" ? "badge-green" : r.confidence === "MEDIUM" ? "badge-amber" : "badge-red"}`}>
+                          <CheckCircle2 size={12} /> {r.confidence} confidence
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+
+            {ragLoading && <div style={{ fontSize: 13, color: "#5b677a" }}>Searching approved versioned documents...</div>}
+
+            {latestRag?.retrievedChunks?.length > 0 && (
+              <div>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowChunks(!showChunks)}>
+                  <ChevronDown size={14} /> {showChunks ? "Hide" : "Inspect"} Retrieved Chunks ({latestRag.retrievedChunks.length})
+                </button>
+                {showChunks && (
+                  <div style={{ marginTop: 10, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                    {latestRag.retrievedChunks.map((ch, idx) => (
+                      <div key={idx} style={{ background: "#ffffff", border: "1px solid #dbe6f5", borderRadius: 10, padding: 10, fontSize: 12 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+                          <strong>{ch.document} · {ch.section}</strong>
+                          <span className="badge badge-blue">v{ch.version} · {ch.score}</span>
+                        </div>
+                        <div style={{ color: "#5b677a" }}>{ch.excerpt}...</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Bottom Chat Input Bar */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              runRag();
+            }}
+            style={{ padding: "12px 18px", borderTop: "1px solid #dbe6f5", background: "#ffffff", display: "flex", gap: 10 }}
+          >
+            <input
+              className="input"
+              placeholder="Ask a question about plans, coverage, claims..."
+              value={ragQuestion}
+              onChange={(e) => setRagQuestion(e.target.value)}
+            />
+            <button type="submit" className="btn btn-primary" disabled={ragLoading}>
+              <Send size={15} /> Ask
+            </button>
+          </form>
+        </>
+      ) : (
+        <div style={{ padding: "20px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {ADVISOR_PROMPTS.map((p, idx) => (
+              <button
+                key={idx}
+                type="button"
+                className="btn btn-outline btn-sm"
+                style={{ fontSize: 11.5 }}
+                onClick={() => {
+                  setAdvisorQuery(p);
+                  runAdvisor(p);
+                }}
+              >
+                Sample {idx + 1}: {p.slice(0, 40)}...
               </button>
-            </div>
+            ))}
+          </div>
+
+          <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+            <textarea className="textarea" rows={2} value={advisorQuery} onChange={(e) => setAdvisorQuery(e.target.value)} />
+            <button className="btn btn-primary" style={{ whiteSpace: "nowrap" }} onClick={() => runAdvisor()} disabled={advisorLoading}>
+              <Send size={15} /> {advisorLoading ? "Thinking..." : "Ask Advisor"}
+            </button>
           </div>
 
           {advisorRes && (
-            <div className="card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                 <div>
                   <span className="badge badge-blue">Understood Requirement</span>
@@ -135,8 +328,8 @@ export default function AiHubPage({
               </div>
 
               {advisorRes.clarifyingQuestion && (
-                <div style={{ background: "#fffbeb", border: "1px solid #fde68a", padding: 14, borderRadius: 12, fontSize: 14 }}>
-                  <AlertCircle size={16} color="#d97706" style={{ verticalAlign: "middle", marginRight: 6 }} />
+                <div style={{ background: "#fffbeb", border: "1px solid #fde68a", padding: 12, borderRadius: 10, fontSize: 13.5 }}>
+                  <AlertCircle size={15} color="#d97706" style={{ verticalAlign: "middle", marginRight: 6 }} />
                   {advisorRes.clarifyingQuestion}
                 </div>
               )}
@@ -148,8 +341,7 @@ export default function AiHubPage({
                       key={rec.planId}
                       className="card"
                       style={{
-                        borderColor: rec.withinBudget ? "var(--primary)" : "var(--amber)",
-                        background: rec.withinBudget ? "#ffffff" : "#fffcf5",
+                        borderColor: rec.withinBudget ? "#2261e2" : "#d97706",
                         display: "flex",
                         flexDirection: "column",
                         justifyContent: "space-between",
@@ -166,17 +358,17 @@ export default function AiHubPage({
                           )}
                         </div>
                         <h4 style={{ margin: "8px 0 2px", fontSize: 17 }}>{rec.planName}</h4>
-                        <div style={{ fontSize: 12, color: "var(--muted)" }}>{rec.insurer}</div>
-                        <div style={{ fontSize: 24, fontWeight: 800, color: "var(--primary)", margin: "10px 0" }}>
-                          {formatINR(rec.annualPremium)} <span style={{ fontSize: 12, fontWeight: 500, color: "var(--muted)" }}>/ year</span>
+                        <div style={{ fontSize: 12, color: "#5b677a" }}>{rec.insurer}</div>
+                        <div style={{ fontSize: 22, fontWeight: 800, color: "#2261e2", margin: "8px 0" }}>
+                          {formatINR(rec.annualPremium)} <span style={{ fontSize: 12, fontWeight: 500, color: "#5b677a" }}>/ year</span>
                         </div>
-                        <p style={{ fontSize: 13, margin: 0, color: "var(--text)" }}>{rec.reason}</p>
+                        <p style={{ fontSize: 12.5, margin: 0 }}>{rec.reason}</p>
                       </div>
                       <button
                         className="btn btn-primary btn-sm"
                         onClick={() => onGetQuoteFromAdvisor(rec.planId, advisorRes.coverAmount, advisorRes.members)}
                       >
-                        Get Quote for {rec.planName} →
+                        Get Quote →
                       </button>
                     </div>
                   ))}
@@ -185,17 +377,14 @@ export default function AiHubPage({
 
               {advisorRes.recommendations?.length >= 2 && (
                 <div>
-                  <button
-                    className="btn btn-outline btn-sm"
-                    onClick={() => onCompareFromAdvisor(advisorRes.coverAmount, advisorRes.members)}
-                  >
+                  <button className="btn btn-outline btn-sm" onClick={() => onCompareFromAdvisor(advisorRes.coverAmount, advisorRes.members)}>
                     Compare Recommended Plans Side-by-Side
                   </button>
                 </div>
               )}
 
               {advisorRes.excludedPlans?.length > 0 && (
-                <div style={{ background: "#f8fafc", padding: 12, borderRadius: 10, fontSize: 13 }}>
+                <div style={{ background: "#f8fafc", padding: 12, borderRadius: 10, fontSize: 12.5 }}>
                   <strong>Plans left out & why:</strong>
                   <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
                     {advisorRes.excludedPlans.map((ex, idx) => (
@@ -205,111 +394,8 @@ export default function AiHubPage({
                 </div>
               )}
 
-              <div style={{ fontSize: 12, color: "var(--muted)", borderTop: "1px solid var(--border)", paddingTop: 10 }}>
+              <div style={{ fontSize: 12, color: "#5b677a", borderTop: "1px solid #edf2fa", paddingTop: 8 }}>
                 {advisorRes.disclaimer}
-              </div>
-            </div>
-          )}
-        </div>
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div className="card">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 10 }}>
-              <div>
-                <h3 style={{ margin: 0, color: "var(--navy)" }}>Ask Ek Insurance — Grounded Policy Knowledge (RAG)</h3>
-                <p style={{ margin: "2px 0 0", fontSize: 13, color: "var(--muted)" }}>
-                  Answers strictly from approved, versioned Ek Insurance documents. Respects policy start-date wording & role access control.
-                </p>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ fontSize: 12.5, color: "var(--muted)", fontWeight: 600 }}>Plan Filter:</span>
-                <select className="select" style={{ width: "auto" }} value={planFilter} onChange={(e) => setPlanFilter(e.target.value)}>
-                  <option value="">Auto-detect / My Policy</option>
-                  <option value="BG-FS">Family Shield</option>
-                  <option value="OR-CP">Care Plus</option>
-                  <option value="OR-CB">Care Basic</option>
-                  <option value="HL-PH">Premier Health</option>
-                </select>
-              </div>
-            </div>
-
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
-              {RAG_PROMPTS.map((p, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => {
-                    setRagQuestion(p);
-                    runRag(p);
-                  }}
-                >
-                  {p}
-                </button>
-              ))}
-            </div>
-
-            <div style={{ display: "flex", gap: 10 }}>
-              <input className="input" value={ragQuestion} onChange={(e) => setRagQuestion(e.target.value)} onKeyDown={(e) => e.key === "Enter" && runRag()} />
-              <button className="btn btn-primary" onClick={() => runRag()} disabled={ragLoading}>
-                <Send size={16} /> {ragLoading ? "Searching KB..." : "Ask Knowledge AI"}
-              </button>
-            </div>
-          </div>
-
-          {ragRes && (
-            <div className="grid-2" style={{ alignItems: "start" }}>
-              <div className="card">
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-                  <span className={`badge ${ragRes.confidence === "HIGH" ? "badge-green" : ragRes.confidence === "MEDIUM" ? "badge-amber" : "badge-red"}`}>
-                    Confidence: {ragRes.confidence}
-                  </span>
-                  {ragRes.followUpRequired && <span className="badge badge-amber">Follow-up / Customer Care Recommended</span>}
-                </div>
-
-                <p style={{ fontSize: 15, lineHeight: 1.6, margin: "0 0 14px" }}>{ragRes.answer}</p>
-
-                {ragRes.sources?.length > 0 ? (
-                  <div style={{ background: "#f0f5ff", padding: 12, borderRadius: 10, fontSize: 13 }}>
-                    <strong>Sources Cited:</strong>
-                    <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
-                      {ragRes.sources.map((s, idx) => (
-                        <li key={idx}>
-                          <strong>{s.document}</strong> — Section: <em>{s.section}</em> (Version <code>{s.version}</code>)
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : (
-                  <div style={{ background: "#f8fafc", padding: 12, borderRadius: 10, fontSize: 13, color: "var(--muted)" }}>
-                    No approved sources matched above confidence threshold for user role ({user?.role || "guest"}).
-                  </div>
-                )}
-
-                <div style={{ marginTop: 10, fontSize: 12, color: "var(--muted)" }}>
-                  Filters applied: audience <code>{(ragRes.appliedFilters?.audience || []).join(", ")}</code> • wording date{" "}
-                  <code>{ragRes.appliedFilters?.wording_date || "current"}</code>
-                  {ragRes.appliedFilters?.policy_no ? ` • policy ${ragRes.appliedFilters.policy_no}` : ""}
-                </div>
-              </div>
-
-              <div className="card">
-                <h4 style={{ margin: "0 0 10px" }}>Retrieved Document Chunks</h4>
-                {ragRes.retrievedChunks?.length === 0 ? (
-                  <p style={{ fontSize: 13, color: "var(--muted)" }}>No chunks passed metadata & similarity thresholds.</p>
-                ) : (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                    {ragRes.retrievedChunks.map((ch, idx) => (
-                      <div key={idx} style={{ padding: 12, borderRadius: 10, border: "1px solid var(--border)", background: "#f8fafc", fontSize: 12.5 }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                          <strong>{ch.document} • {ch.section}</strong>
-                          <span className="badge badge-blue">v{ch.version} • Score {ch.score}</span>
-                        </div>
-                        <div style={{ color: "var(--muted)" }}>{ch.excerpt}...</div>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
             </div>
           )}

@@ -6,8 +6,9 @@ import { ComparePlans } from "./Illustrations";
 export default function ComparePlansPage({ quoteParams, setQuoteParams, onSelectPlan }) {
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [compareIds, setCompareIds] = useState(["OR-CP", "BG-FS", "HL-PH"]);
-  const [showCompareTable, setShowCompareTable] = useState(true);
+  const [compareIds, setCompareIds] = useState(["BG-FS", "OR-CP", "HL-PH"]);
+  const [showFilters, setShowFilters] = useState(false);
+  const [showCompareTable, setShowCompareTable] = useState(false);
   const [filters, setFilters] = useState({ no_copay: false, maternity: false, sort_by: "recommended" });
 
   const membersParam = quoteParams.members.map((m) => `${m.relationship}:${m.age}`).join(",");
@@ -43,22 +44,33 @@ export default function ComparePlansPage({ quoteParams, setQuoteParams, onSelect
     });
   };
 
+  const adultsCount = quoteParams.members.filter((m) => m.relationship !== "child").length;
+  const childCount = quoteParams.members.filter((m) => m.relationship === "child").length;
   const comparedPlans = plans.filter((p) => compareIds.includes(p.id));
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-      <div className="card" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 14 }}>
-        <ComparePlans className="spot-art-sm" />
-        <div>
-          <h2 style={{ margin: 0, color: "var(--navy)" }}>Compare Health Plans</h2>
-          <p style={{ margin: "4px 0 0", fontSize: 13.5, color: "var(--muted)" }}>
-            Showing {plans.length} plans for {quoteParams.members.length} member(s) (ages{" "}
-            {quoteParams.members.map((m) => m.age).join(", ")}) • Cover{" "}
-            <strong>{formatCoverLabel(quoteParams.coverAmount)}</strong> • PIN {quoteParams.pinCode}
-          </p>
+    <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+      {/* Screen 5 Top Header */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <ComparePlans style={{ width: 64, flexShrink: 0 }} />
+          <div>
+            <h1 style={{ margin: 0, fontSize: 28, fontWeight: 800, color: "#0f2544" }}>Compare Health Plans</h1>
+            <p style={{ margin: "4px 0 0", fontSize: 13.5, color: "#4b5e7a" }}>
+              Showing {plans.length} plans for {adultsCount} Adult{adultsCount !== 1 ? "s" : ""}
+              {childCount > 0 ? ` + ${childCount} Child${childCount > 1 ? "ren" : ""}` : ""} • Cover:{" "}
+              <strong>{formatCoverLabel(quoteParams.coverAmount)}</strong> • PIN: {quoteParams.pinCode}
+            </p>
+          </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+        <button className="btn btn-outline btn-sm" onClick={() => setShowFilters(!showFilters)}>
+          <SlidersHorizontal size={15} /> Filters
+        </button>
+      </div>
+
+      {showFilters && (
+        <div className="card" style={{ padding: 14, display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
           <div style={{ display: "flex", gap: 6 }}>
             {[500000, 1000000, 2000000].map((c) => (
               <button
@@ -83,67 +95,76 @@ export default function ComparePlansPage({ quoteParams, setQuoteParams, onSelect
             <option value="wait_asc">Sort: Shortest Waiting Period</option>
           </select>
         </div>
-      </div>
+      )}
 
+      {/* 4-Column Plan Grid matching Screen 5 */}
       {loading ? (
         <div className="card">Calculating premiums from rating engine...</div>
       ) : (
-        <div className="grid-4">
+        <div className="grid-4" style={{ alignItems: "stretch" }}>
           {plans.map((plan) => (
             <div
               key={plan.id}
               className="card"
               style={{
+                padding: 0,
+                overflow: "visible",
                 display: "flex",
                 flexDirection: "column",
                 justifyContent: "space-between",
-                borderColor: plan.is_popular ? "var(--primary)" : "var(--border)",
+                borderColor: plan.is_popular ? "#2261e2" : "#dbe6f5",
                 borderWidth: plan.is_popular ? 2 : 1,
                 position: "relative",
               }}
             >
-              <div>
-                {plan.is_popular && (
-                  <span className="badge badge-blue" style={{ position: "absolute", top: -11, right: 16 }}>
-                    <Star size={11} /> Popular
-                  </span>
-                )}
-                <div style={{ fontSize: 12, color: "var(--muted)", fontWeight: 600 }}>{plan.insurer}</div>
-                <h3 style={{ margin: "2px 0 8px", fontSize: 19, color: "var(--navy)" }}>{plan.name}</h3>
+              {plan.is_popular && (
+                <span
+                  className="badge"
+                  style={{
+                    position: "absolute",
+                    top: -12,
+                    right: 14,
+                    background: "#fef3c7",
+                    color: "#b45309",
+                    border: "1px solid #fcd34d",
+                  }}
+                >
+                  <Star size={11} fill="#f59e0b" color="#f59e0b" /> Popular
+                </span>
+              )}
 
-                <div style={{ fontSize: 28, fontWeight: 800, color: "var(--primary)", marginBottom: 12 }}>
-                  {formatINR(plan.pricing.plan_premium)}
-                  <span style={{ fontSize: 13, fontWeight: 500, color: "var(--muted)" }}> / year</span>
+              <div>
+                <div
+                  style={{
+                    padding: "18px 18px 14px",
+                    background: plan.is_popular ? "linear-gradient(180deg, #e7f0ff 0%, #f5f9ff 100%)" : "#ffffff",
+                    borderRadius: "13px 13px 0 0",
+                    textAlign: "center",
+                    borderBottom: "1px solid #edf2fa",
+                  }}
+                >
+                  <h3 style={{ margin: "0 0 2px", fontSize: 17, fontWeight: 700, color: "#0f2544" }}>{plan.name}</h3>
+                  <div style={{ fontSize: 12, color: "#5b677a", marginBottom: 12 }}>{plan.insurer}</div>
+                  <div style={{ fontSize: 26, fontWeight: 800, color: plan.is_popular ? "#2261e2" : "#0f2544" }}>
+                    {formatINR(plan.pricing.plan_premium)}
+                    <span style={{ fontSize: 13, fontWeight: 500, color: "#5b677a" }}> / year</span>
+                  </div>
                 </div>
 
-                <div style={{ display: "flex", flexDirection: "column", gap: 7, fontSize: 13, marginBottom: 14 }}>
+                <div style={{ padding: "14px 18px", display: "flex", flexDirection: "column", gap: 9, fontSize: 13, color: "#334155" }}>
                   <div>Room rent: <strong>{plan.room_rent_rule}</strong></div>
-                  <div>
-                    Co-pay:{" "}
-                    {plan.copay_pct > 0 ? (
-                      <span className="badge badge-amber">{plan.copay_pct}% co-pay</span>
-                    ) : (
-                      <span className="badge badge-green">None (0%)</span>
-                    )}
-                  </div>
-                  <div>
-                    Existing condition wait:{" "}
-                    <span className={`badge ${plan.ped_waiting_months <= 24 ? "badge-green" : "badge-gray"}`}>
-                      {plan.ped_waiting_months / 12} year(s)
-                    </span>
-                  </div>
-                  <div>Restoration: <strong>{plan.restoration}</strong></div>
-                  <div>Hospitals: <strong>{plan.cashless_hospitals.toLocaleString("en-IN")}</strong> • CSR <strong>{plan.claim_settlement_ratio}%</strong></div>
+                  <div>Co-pay: <strong>{plan.copay_pct > 0 ? `${plan.copay_pct}%` : "None"}</strong></div>
+                  <div>Waiting period: <strong>{plan.ped_waiting_months / 12} year{plan.ped_waiting_months > 12 ? "s" : ""}</strong></div>
                 </div>
               </div>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, color: "var(--muted)", cursor: "pointer" }}>
+              <div style={{ padding: "0 18px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, color: "#334155", cursor: "pointer" }}>
                   <input type="checkbox" checked={compareIds.includes(plan.id)} onChange={() => toggleCompare(plan.id)} />
-                  Compare side-by-side
+                  Compare
                 </label>
-                <button className="btn btn-primary" onClick={() => onSelectPlan(plan)}>
-                  Select & View Breakdown <ArrowRight size={15} />
+                <button className="btn btn-outline btn-sm" onClick={() => onSelectPlan(plan)}>
+                  View Details
                 </button>
               </div>
             </div>
@@ -151,78 +172,60 @@ export default function ComparePlansPage({ quoteParams, setQuoteParams, onSelect
         </div>
       )}
 
-      {/* Side-by-side comparison table */}
-      {comparedPlans.length > 0 && (
+      {/* Bottom-right Compare Selected button matching Screen 5 */}
+      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+        <button
+          className="btn btn-primary"
+          onClick={() => setShowCompareTable(!showCompareTable)}
+          disabled={comparedPlans.length === 0}
+        >
+          Compare Selected ({comparedPlans.length}) <ArrowRight size={15} />
+        </button>
+      </div>
+
+      {showCompareTable && comparedPlans.length > 0 && (
         <div className="card">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-            <h3 style={{ margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
-              <SlidersHorizontal size={18} color="#1a64db" /> Side-by-Side Comparison ({comparedPlans.length} selected)
-            </h3>
-            <button className="btn btn-ghost btn-sm" onClick={() => setShowCompareTable(!showCompareTable)}>
-              {showCompareTable ? "Hide" : "Show"}
-            </button>
+            <h3 style={{ margin: 0 }}>Side-by-Side Feature Comparison ({comparedPlans.length} plans)</h3>
+            <button className="btn btn-ghost btn-sm" onClick={() => setShowCompareTable(false)}>Close</button>
           </div>
-
-          {showCompareTable && (
-            <div style={{ overflowX: "auto" }}>
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Feature</th>
-                    {comparedPlans.map((p) => (
-                      <th key={p.id}>{p.name} ({p.insurer})</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><strong>Annual Premium</strong></td>
-                    {comparedPlans.map((p) => (
-                      <td key={p.id}><strong style={{ color: "var(--primary)", fontSize: 15 }}>{formatINR(p.pricing.plan_premium)}</strong></td>
-                    ))}
-                  </tr>
-                  <tr>
-                    <td>Room rent limit</td>
-                    {comparedPlans.map((p) => <td key={p.id}>{p.room_rent_rule}</td>)}
-                  </tr>
-                  <tr>
-                    <td>Co-payment</td>
-                    {comparedPlans.map((p) => <td key={p.id}>{p.copay_pct > 0 ? `${p.copay_pct}%` : "None"}</td>)}
-                  </tr>
-                  <tr>
-                    <td>Pre-existing disease waiting period</td>
-                    {comparedPlans.map((p) => <td key={p.id}>{p.ped_waiting_months / 12} year(s) ({p.ped_waiting_months} months)</td>)}
-                  </tr>
-                  <tr>
-                    <td>Sum insured restoration</td>
-                    {comparedPlans.map((p) => <td key={p.id}>{p.restoration}</td>)}
-                  </tr>
-                  <tr>
-                    <td>Maternity cover</td>
-                    {comparedPlans.map((p) => <td key={p.id}>{p.maternity_cover}</td>)}
-                  </tr>
-                  <tr>
-                    <td>Cashless hospitals</td>
-                    {comparedPlans.map((p) => <td key={p.id}>{p.cashless_hospitals.toLocaleString("en-IN")}</td>)}
-                  </tr>
-                  <tr>
-                    <td>Claim settlement ratio</td>
-                    {comparedPlans.map((p) => <td key={p.id}>{p.claim_settlement_ratio}%</td>)}
-                  </tr>
-                  <tr>
-                    <td></td>
-                    {comparedPlans.map((p) => (
-                      <td key={p.id}>
-                        <button className="btn btn-outline btn-sm" onClick={() => onSelectPlan(p)}>
-                          <Check size={14} /> Choose {p.name}
-                        </button>
-                      </td>
-                    ))}
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          )}
+          <div style={{ overflowX: "auto" }}>
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Feature</th>
+                  {comparedPlans.map((p) => (
+                    <th key={p.id}>{p.name} ({p.insurer})</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Annual Premium</strong></td>
+                  {comparedPlans.map((p) => (
+                    <td key={p.id}><strong style={{ color: "var(--primary)", fontSize: 15 }}>{formatINR(p.pricing.plan_premium)}</strong></td>
+                  ))}
+                </tr>
+                <tr><td>Room rent</td>{comparedPlans.map((p) => <td key={p.id}>{p.room_rent_rule}</td>)}</tr>
+                <tr><td>Co-payment</td>{comparedPlans.map((p) => <td key={p.id}>{p.copay_pct > 0 ? `${p.copay_pct}%` : "None"}</td>)}</tr>
+                <tr><td>Waiting period</td>{comparedPlans.map((p) => <td key={p.id}>{p.ped_waiting_months / 12} year(s)</td>)}</tr>
+                <tr><td>Restoration</td>{comparedPlans.map((p) => <td key={p.id}>{p.restoration}</td>)}</tr>
+                <tr><td>Maternity</td>{comparedPlans.map((p) => <td key={p.id}>{p.maternity_cover}</td>)}</tr>
+                <tr><td>Cashless hospitals</td>{comparedPlans.map((p) => <td key={p.id}>{p.cashless_hospitals.toLocaleString("en-IN")}</td>)}</tr>
+                <tr><td>Claim settlement ratio</td>{comparedPlans.map((p) => <td key={p.id}>{p.claim_settlement_ratio}%</td>)}</tr>
+                <tr>
+                  <td></td>
+                  {comparedPlans.map((p) => (
+                    <td key={p.id}>
+                      <button className="btn btn-primary btn-sm" onClick={() => onSelectPlan(p)}>
+                        <Check size={14} /> Select {p.name}
+                      </button>
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

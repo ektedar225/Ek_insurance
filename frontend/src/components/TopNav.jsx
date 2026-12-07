@@ -158,23 +158,7 @@ export default function TopNav({ page, user, onNavigate, onLogout, onLogin, onRe
           })}
         </nav>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <a
-            href="/claims-staff"
-            className="nav-pill"
-            style={{ textDecoration: "none" }}
-            onClick={(e) => { e.preventDefault(); onNavigate("claims_staff"); }}
-          >
-            <ClipboardCheck size={14} /> Claims Staff
-          </a>
-          <a
-            href="/admin"
-            className="nav-pill"
-            style={{ textDecoration: "none" }}
-            onClick={(e) => { e.preventDefault(); onNavigate("admin"); }}
-          >
-            <ShieldCheck size={14} /> Admin
-          </a>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
           <button className="nav-pill" onClick={() => onNavigate("policies", { auth: true })}>
             <Shield size={15} /> My Policy
           </button>
@@ -211,6 +195,24 @@ export default function TopNav({ page, user, onNavigate, onLogout, onLogin, onRe
                     <span className="navmenu-link-icon"><Bot size={15} /></span>
                     <span className="navmenu-link-title">Ask Ek Insurance (AI)</span>
                   </button>
+                  <a
+                    href="/claims-staff"
+                    className="navmenu-link"
+                    style={{ textDecoration: "none" }}
+                    onClick={(e) => { e.preventDefault(); setOpenAvatar(false); onNavigate("claims_staff"); }}
+                  >
+                    <span className="navmenu-link-icon"><ClipboardCheck size={15} /></span>
+                    <span className="navmenu-link-title">Claims Staff Portal</span>
+                  </a>
+                  <a
+                    href="/admin"
+                    className="navmenu-link"
+                    style={{ textDecoration: "none" }}
+                    onClick={(e) => { e.preventDefault(); setOpenAvatar(false); onNavigate("admin"); }}
+                  >
+                    <span className="navmenu-link-icon"><ShieldCheck size={15} /></span>
+                    <span className="navmenu-link-title">Admin Portal</span>
+                  </a>
                   <button className="navmenu-link" onClick={() => { setOpenAvatar(false); onLogout(); }}>
                     <span className="navmenu-link-icon"><LogOut size={15} /></span>
                     <span className="navmenu-link-title">Sign out</span>
@@ -219,14 +221,50 @@ export default function TopNav({ page, user, onNavigate, onLogout, onLogin, onRe
               )}
             </div>
           ) : (
-            <>
-              <button className="btn btn-outline btn-sm" onClick={onLogin}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }} ref={avatarRef}>
+              <button className="btn btn-primary btn-sm" onClick={onLogin}>
                 <UserCircle size={15} /> Sign in
               </button>
-              <button className="btn btn-primary btn-sm" onClick={onRegister}>
-                <Lock size={14} /> Register & KYC
+              <button
+                className="nav-avatar"
+                onClick={() => setOpenAvatar((v) => !v)}
+                title="Account & Staff Portals"
+                aria-haspopup="true"
+                aria-expanded={openAvatar}
+              >
+                <ChevronDown size={15} />
               </button>
-            </>
+              {openAvatar && (
+                <div className="avatar-menu">
+                  <button className="navmenu-link" onClick={() => { setOpenAvatar(false); onLogin(); }}>
+                    <span className="navmenu-link-icon"><UserCircle size={15} /></span>
+                    <span className="navmenu-link-title">Customer Sign In</span>
+                  </button>
+                  <button className="navmenu-link" onClick={() => { setOpenAvatar(false); onRegister(); }}>
+                    <span className="navmenu-link-icon"><Lock size={15} /></span>
+                    <span className="navmenu-link-title">Register & KYC</span>
+                  </button>
+                  <a
+                    href="/claims-staff"
+                    className="navmenu-link"
+                    style={{ textDecoration: "none" }}
+                    onClick={(e) => { e.preventDefault(); setOpenAvatar(false); onNavigate("claims_staff"); }}
+                  >
+                    <span className="navmenu-link-icon"><ClipboardCheck size={15} /></span>
+                    <span className="navmenu-link-title">Claims Staff (/claims-staff)</span>
+                  </a>
+                  <a
+                    href="/admin"
+                    className="navmenu-link"
+                    style={{ textDecoration: "none" }}
+                    onClick={(e) => { e.preventDefault(); setOpenAvatar(false); onNavigate("admin"); }}
+                  >
+                    <span className="navmenu-link-icon"><ShieldCheck size={15} /></span>
+                    <span className="navmenu-link-title">Admin Portal (/admin)</span>
+                  </a>
+                </div>
+              )}
+            </div>
           )}
         </div>
       </div>

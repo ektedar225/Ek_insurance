@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import {
   Shield,
   Home,
-  SlidersHorizontal,
+  ShoppingBag,
   FileText,
   Bot,
-  LayoutDashboard,
+  UserRound,
   ClipboardCheck,
   ShieldCheck,
 } from "lucide-react";
@@ -13,6 +13,7 @@ import TopNav from "./components/TopNav";
 import { apiFetch, getToken, setToken } from "./utils/api";
 import { firebaseSignOut } from "./utils/firebase";
 import LandingQuotePage from "./components/LandingQuotePage";
+import QuickQuotePage from "./components/QuickQuotePage";
 import AuthKycPage from "./components/AuthKycPage";
 import PortalLoginPage from "./components/PortalLoginPage";
 import ComparePlansPage from "./components/ComparePlansPage";
@@ -28,6 +29,7 @@ import FloatingChatbot from "./components/FloatingChatbot";
 
 const PAGE_TO_PATH = {
   home: "/",
+  quick_quote: "/quick-quote",
   auth: "/login",
   plans: "/plans",
   compare: "/plans",
@@ -49,6 +51,7 @@ function pageFromPath(pathname) {
   if (p === "/admin/dashboard") return { page: "admin_dashboard", authMode: "login" };
   if (p === "/claims-staff" || p === "/claims-staff/login") return { page: "claims_portal_login", authMode: "login" };
   if (p === "/claims-staff/dashboard") return { page: "claims_dashboard", authMode: "login" };
+  if (p === "/quick-quote") return { page: "quick_quote", authMode: "login" };
   if (p === "/register") return { page: "auth", authMode: "register" };
   if (p === "/login") return { page: "auth", authMode: "login" };
   if (p === "/plans") return { page: "compare", authMode: "login" };
@@ -82,7 +85,7 @@ export default function App() {
   const [savedQuote, setSavedQuote] = useState(null);
   const [activeProposal, setActiveProposal] = useState(null);
   const [claimInitialPolicy, setClaimInitialPolicy] = useState(null);
-  const [aiTab, setAiTab] = useState("advisor");
+  const [aiTab, setAiTab] = useState("rag");
   const [aiPlanFilter, setAiPlanFilter] = useState("BG-FS");
 
   const setPage = (nextPage, modeOverride = null) => {
@@ -111,7 +114,6 @@ export default function App() {
       apiFetch("/api/auth/me")
         .then((u) => {
           setUser(u);
-          // If user landed directly on /admin or /claims-staff while already logged in with that role, open their dashboard
           const currentPath = window.location.pathname.toLowerCase();
           if (currentPath.startsWith("/admin") && u.role === "admin") {
             setPage("admin_dashboard");
@@ -197,11 +199,7 @@ export default function App() {
   };
 
   const isStaff = user && user.role !== "customer";
-  const isDedicatedPortalView =
-    page === "admin_dashboard" ||
-    page === "claims_dashboard" ||
-    page === "admin_portal_login" ||
-    page === "claims_portal_login";
+  const isDashboardSidebarPage = user && (page === "policies" || page === "claims" || page === "ai");
 
   return (
     <div>
@@ -215,21 +213,18 @@ export default function App() {
       />
 
       <div className="app-shell">
-        {user && !isDedicatedPortalView && (
+        {isDashboardSidebarPage && (
           <aside className="sidebar">
-            <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.06em", color: "#64748b", padding: "6px 12px" }}>
-              Ek Insurance Workspace
-            </div>
             <button className={`side-btn ${page === "home" ? "active" : ""}`} onClick={() => setPage("home")}>
-              <Home size={16} /> Quick Quote
+              <Home size={16} /> Dashboard
             </button>
-            <button className={`side-btn ${page === "compare" ? "active" : ""}`} onClick={() => setPage("compare")}>
-              <SlidersHorizontal size={16} /> Compare Plans
+            <button className={`side-btn ${page === "quick_quote" || page === "compare" ? "active" : ""}`} onClick={() => setPage("quick_quote")}>
+              <ShoppingBag size={16} /> Buy Insurance
             </button>
             {!isStaff && (
               <>
                 <button className={`side-btn ${page === "policies" ? "active" : ""}`} onClick={() => setPage("policies")}>
-                  <LayoutDashboard size={16} /> My Policies
+                  <Shield size={16} /> My Policies
                 </button>
                 <button className={`side-btn ${page === "claims" ? "active" : ""}`} onClick={() => { setClaimInitialPolicy(null); setPage("claims"); }}>
                   <FileText size={16} /> My Claims
@@ -237,28 +232,34 @@ export default function App() {
               </>
             )}
             {isStaff && (
-              <button className={`side-btn ${page === "claims_dashboard" ? "active" : ""}`} onClick={() => setPage("claims_dashboard")}>
-                <ClipboardCheck size={16} /> Claims Staff Dashboard
+              <button className="side-btn" onClick={() => setPage("claims_dashboard")}>
+                <ClipboardCheck size={16} /> Claims Console
               </button>
             )}
             {user.role === "admin" && (
-              <button className={`side-btn ${page === "admin_dashboard" ? "active" : ""}`} onClick={() => setPage("admin_dashboard")}>
-                <ShieldCheck size={16} /> Admin Dashboard
+              <button className="side-btn" onClick={() => setPage("admin_dashboard")}>
+                <ShieldCheck size={16} /> Admin Console
               </button>
             )}
             <button className={`side-btn ${page === "ai" ? "active" : ""}`} onClick={() => setPage("ai")}>
               <Bot size={16} /> Ask Ek Insurance (AI)
+            </button>
+            <button className="side-btn" onClick={() => setPage("policies")}>
+              <UserRound size={16} /> My Profile
             </button>
           </aside>
         )}
 
         <main className="main-area">
           {page === "home" && (
-            <LandingQuotePage
+            <LandingQuotePage onStartQuickQuote={() => setPage("quick_quote")} />
+          )}
+
+          {page === "quick_quote" && (
+            <QuickQuotePage
               quoteParams={quoteParams}
               setQuoteParams={setQuoteParams}
               onGetQuotes={() => setPage("compare")}
-              onOpenAiHub={() => { setAiTab("advisor"); setPage("ai"); }}
             />
           )}
 
@@ -349,6 +350,7 @@ export default function App() {
               savedQuote={savedQuote}
               user={user}
               onNeedAuth={() => { setAuthMode("login"); setPage("auth", "login"); }}
+              onOpenAi={() => { setAiTab("rag"); setPage("ai"); }}
               onProposalAccepted={(prop) => {
                 setActiveProposal(prop);
                 setPage("payment");
@@ -394,7 +396,7 @@ export default function App() {
         </main>
       </div>
 
-      <FloatingChatbot onGetQuoteFromAdvisor={handleGetQuoteFromAdvisor} />
+      {page !== "ai" && <FloatingChatbot onGetQuoteFromAdvisor={handleGetQuoteFromAdvisor} />}
     </div>
   );
 }

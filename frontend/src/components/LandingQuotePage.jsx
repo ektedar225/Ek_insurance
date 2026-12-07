@@ -1,222 +1,158 @@
-import { useState } from "react";
-import { ShieldCheck, Clock, Building2, BadgePercent, ArrowRight, Bot, Users } from "lucide-react";
-import { HeroFamily, QuoteShieldFamily } from "./Illustrations";
+import { Headphones, PiggyBank, Zap, Building2 } from "lucide-react";
+import { HeroFamily } from "./Illustrations";
 
-export default function LandingQuotePage({ quoteParams, setQuoteParams, onGetQuotes, onOpenAiHub }) {
-  const [selectedRoles, setSelectedRoles] = useState({
-    self: true,
-    spouse: quoteParams.members.some((m) => m.relationship === "spouse"),
-    child1: quoteParams.members.filter((m) => m.relationship === "child").length >= 1,
-    child2: quoteParams.members.filter((m) => m.relationship === "child").length >= 2,
-  });
-
-  const [ages, setAges] = useState({
-    self: quoteParams.members.find((m) => m.relationship === "self")?.age ?? 35,
-    spouse: quoteParams.members.find((m) => m.relationship === "spouse")?.age ?? 33,
-    child1: quoteParams.members.filter((m) => m.relationship === "child")[0]?.age ?? 6,
-    child2: quoteParams.members.filter((m) => m.relationship === "child")[1]?.age ?? 3,
-  });
-
-  const [pinCode, setPinCode] = useState(quoteParams.pinCode || "411013");
-  const [mobile, setMobile] = useState(quoteParams.mobile || "9876543210");
-  const [coverAmount, setCoverAmount] = useState(quoteParams.coverAmount || 1000000);
-  const [error, setError] = useState("");
-
-  const toggleRole = (key) => {
-    if (key === "self") return;
-    setSelectedRoles((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!/^[1-9][0-9]{5}$/.test(pinCode.trim())) {
-      setError("Please enter a valid 6-digit PIN code.");
-      return;
-    }
-    const members = [];
-    if (selectedRoles.self) members.push({ relationship: "self", age: Number(ages.self) || 35 });
-    if (selectedRoles.spouse) members.push({ relationship: "spouse", age: Number(ages.spouse) || 33 });
-    if (selectedRoles.child1) members.push({ relationship: "child", age: Number(ages.child1) || 6 });
-    if (selectedRoles.child2) members.push({ relationship: "child", age: Number(ages.child2) || 3 });
-
-    setError("");
-    setQuoteParams({ members, pinCode: pinCode.trim(), mobile: mobile.trim(), coverAmount: Number(coverAmount) });
-    onGetQuotes({ members, pinCode: pinCode.trim(), mobile: mobile.trim(), coverAmount: Number(coverAmount) });
-  };
-
+export default function LandingQuotePage({ onStartQuickQuote }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-      <div className="hero-banner">
-        <div>
-          <span className="hero-eyebrow">
-            <ShieldCheck size={14} /> Transparent premiums · Grounded AI
-          </span>
-          <h1 className="hero-title">
-            Ek Health Cover
-            <br />
-            from just <span className="accent">₹15 Per Day!*</span>
-          </h1>
-          <p className="hero-sub">
-            Compare plans from several insurers side by side, see exactly how your premium is
-            calculated, finish KYC online and track every claim in one place.
-          </p>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div
+        className="hero-banner"
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          padding: "42px 46px 0",
+          background: "linear-gradient(180deg, #f3f7fd 0%, #ebf2fc 65%, #f7faff 100%)",
+          border: "1px solid #dbe7f7",
+          borderRadius: 22,
+        }}
+      >
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1.08fr 0.92fr",
+            gap: 36,
+            alignItems: "center",
+          }}
+        >
+          {/* Left Hero Copy + 2x2 Minimal Features */}
+          <div>
+            <h1
+              className="hero-title"
+              style={{
+                fontSize: 40,
+                lineHeight: 1.15,
+                color: "#0f2544",
+                margin: "0 0 28px",
+                fontWeight: 800,
+              }}
+            >
+              Secure Health Cover
+              <br />
+              from just <span style={{ color: "#194386" }}>₹15 Per Day!*</span>
+            </h1>
 
-          <div className="trust-grid">
-            <div className="trust-pill">
-              <span className="trust-ico" style={{ background: "#e7f0ff", color: "#1a64db" }}>
-                <Clock size={19} />
-              </span>
-              <div>
-                <div className="trust-title">24x7 customer support</div>
-                <div className="trust-sub">Help at every step of the journey</div>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                gap: "20px 28px",
+                maxWidth: 470,
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <span style={{ color: "#1e4b99", display: "grid", placeItems: "center" }}>
+                  <Headphones size={26} strokeWidth={1.8} />
+                </span>
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 15, color: "#0f2544" }}>24x7</div>
+                  <div style={{ fontSize: 13, color: "#4b5e7a" }}>customer support</div>
+                </div>
               </div>
-            </div>
-            <div className="trust-pill">
-              <span className="trust-ico" style={{ background: "#d9f7ea", color: "#047857" }}>
-                <BadgePercent size={19} />
-              </span>
-              <div>
-                <div className="trust-title">5% online discount</div>
-                <div className="trust-sub">Plus a 30-day free-look period</div>
+
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <span style={{ color: "#1e4b99", display: "grid", placeItems: "center" }}>
+                  <PiggyBank size={26} strokeWidth={1.8} />
+                </span>
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 15, color: "#0f2544" }}>Save taxes</div>
+                  <div style={{ fontSize: 13, color: "#4b5e7a" }}>up to ₹1 lakh</div>
+                </div>
               </div>
-            </div>
-            <div className="trust-pill">
-              <span className="trust-ico" style={{ background: "#c7f0ef", color: "#0e7490" }}>
-                <ShieldCheck size={19} />
-              </span>
-              <div>
-                <div className="trust-title">Instant premium estimate</div>
-                <div className="trust-sub">Every factor shown, from the rating engine</div>
+
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <span style={{ color: "#1e4b99", display: "grid", placeItems: "center" }}>
+                  <Zap size={26} strokeWidth={1.8} />
+                </span>
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 15, color: "#0f2544" }}>Instant</div>
+                  <div style={{ fontSize: 13, color: "#4b5e7a" }}>premium estimate</div>
+                </div>
               </div>
-            </div>
-            <div className="trust-pill">
-              <span className="trust-ico" style={{ background: "#fff2d9", color: "#b45309" }}>
-                <Building2 size={19} />
-              </span>
-              <div>
-                <div className="trust-title">11,500+ cashless hospitals</div>
-                <div className="trust-sub">96% sample claim settlement ratio*</div>
-              </div>
-            </div>
-            <div className="trust-pill clickable" onClick={onOpenAiHub} style={{ gridColumn: "1 / -1" }}>
-              <span className="trust-ico" style={{ background: "#ede9fe", color: "#7c3aed" }}>
-                <Bot size={19} />
-              </span>
-              <div>
-                <div className="trust-title">Ask the Ek Insurance AI plan advisor</div>
-                <div className="trust-sub" style={{ color: "var(--primary)", fontWeight: 600 }}>
-                  Describe your family and budget in plain language →
+
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <span style={{ color: "#1e4b99", display: "grid", placeItems: "center" }}>
+                  <Building2 size={26} strokeWidth={1.8} />
+                </span>
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 15, color: "#0f2544" }}>15,000+</div>
+                  <div style={{ fontSize: 13, color: "#4b5e7a" }}>Cashless hospitals</div>
                 </div>
               </div>
             </div>
           </div>
 
-          <HeroFamily className="hero-art" />
-
-          <div className="hero-note">
-            *Illustrative starting rate. All insurers, plans, premiums and ratios on Ek Insurance are
-            synthetic data created for this hackathon demonstration.
+          {/* Right Floating Promo Card */}
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 18,
+              border: "1px solid #e1ebfa",
+              boxShadow: "0 18px 42px rgba(15, 37, 68, 0.08)",
+              padding: "30px 32px",
+              textAlign: "center",
+              maxWidth: 420,
+              justifySelf: "center",
+              width: "100%",
+            }}
+          >
+            <h2
+              style={{
+                margin: "0 0 10px",
+                fontSize: 20,
+                fontWeight: 700,
+                color: "#0f2544",
+              }}
+            >
+              Health plan starting from ₹15/day
+            </h2>
+            <p
+              style={{
+                margin: "0 0 22px",
+                fontSize: 13.5,
+                color: "#4b5e7a",
+                lineHeight: 1.5,
+              }}
+            >
+              “Comprehensive care for you and your loved ones, covers every day.”
+            </p>
+            <button
+              type="button"
+              onClick={onStartQuickQuote}
+              style={{
+                width: "100%",
+                border: "none",
+                borderRadius: 999,
+                padding: "13px 24px",
+                fontSize: 15.5,
+                fontWeight: 700,
+                color: "#ffffff",
+                cursor: "pointer",
+                background: "linear-gradient(90deg, #1bc5e6 0%, #2463eb 100%)",
+                boxShadow: "0 8px 20px rgba(36, 99, 235, 0.28)",
+              }}
+            >
+              Buy now
+            </button>
           </div>
         </div>
 
-        {/* Quick Quote Widget */}
-        <form className="hero-quote-card" onSubmit={handleSubmit}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 6 }}>
-            <div>
-              <h2 style={{ margin: 0, fontSize: 21, color: "var(--navy)", letterSpacing: "-0.02em" }}>Get a Quick Quote</h2>
-              <p style={{ margin: "3px 0 0", fontSize: 12.5, color: "var(--muted)" }}>
-                Tell us a few details to find the right health plans for you.
-              </p>
-            </div>
-            <Users size={22} color="#1a64db" />
-          </div>
+        {/* Full-width bottom park family illustration */}
+        <div style={{ marginTop: 18, width: "100%", overflow: "hidden" }}>
+          <HeroFamily style={{ width: "100%", maxWidth: "100%", display: "block", margin: "0 auto" }} />
+        </div>
+      </div>
 
-          <QuoteShieldFamily style={{ width: "100%", maxWidth: 260, display: "block", margin: "-6px auto 2px" }} />
-
-          <label className="label">Who do you want to cover?</label>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
-            {[
-              ["self", "Self"],
-              ["spouse", "Spouse"],
-              ["child1", "Child 1"],
-              ["child2", "Child 2"],
-            ].map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => toggleRole(key)}
-                className={`chip ${selectedRoles[key] ? "on" : ""}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <div className="grid-2" style={{ gap: 10, marginBottom: 14 }}>
-            {selectedRoles.self && (
-              <div>
-                <label className="label">Self Age (yrs)</label>
-                <input className="input" type="number" min="18" max="65" value={ages.self} onChange={(e) => setAges({ ...ages, self: e.target.value })} />
-              </div>
-            )}
-            {selectedRoles.spouse && (
-              <div>
-                <label className="label">Spouse Age (yrs)</label>
-                <input className="input" type="number" min="18" max="65" value={ages.spouse} onChange={(e) => setAges({ ...ages, spouse: e.target.value })} />
-              </div>
-            )}
-            {selectedRoles.child1 && (
-              <div>
-                <label className="label">Child 1 Age (yrs)</label>
-                <input className="input" type="number" min="0" max="25" value={ages.child1} onChange={(e) => setAges({ ...ages, child1: e.target.value })} />
-              </div>
-            )}
-            {selectedRoles.child2 && (
-              <div>
-                <label className="label">Child 2 Age (yrs)</label>
-                <input className="input" type="number" min="0" max="25" value={ages.child2} onChange={(e) => setAges({ ...ages, child2: e.target.value })} />
-              </div>
-            )}
-          </div>
-
-          <div className="grid-2" style={{ gap: 10, marginBottom: 14 }}>
-            <div>
-              <label className="label">PIN Code</label>
-              <input className="input" value={pinCode} onChange={(e) => setPinCode(e.target.value)} placeholder="411013" maxLength={6} />
-            </div>
-            <div>
-              <label className="label">Mobile Number</label>
-              <input className="input" value={mobile} onChange={(e) => setMobile(e.target.value)} placeholder="9876543210" maxLength={13} />
-            </div>
-          </div>
-
-          <div style={{ marginBottom: 16 }}>
-            <label className="label">Cover Amount (Sum Insured)</label>
-            <div style={{ display: "flex", gap: 8 }}>
-              {[
-                [500000, "₹5 Lakh"],
-                [1000000, "₹10 Lakh"],
-                [2000000, "₹20 Lakh"],
-              ].map(([amt, text]) => (
-                <button
-                  key={amt}
-                  type="button"
-                  onClick={() => setCoverAmount(amt)}
-                  className={`chip ${Number(coverAmount) === amt ? "on" : ""}`}
-                  style={{ flex: 1 }}
-                >
-                  {text}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {error && <div className="badge badge-red" style={{ marginBottom: 12, padding: "8px 12px", borderRadius: 8 }}>{error}</div>}
-
-          <button type="submit" className="btn btn-primary" style={{ width: "100%", padding: "12px 18px", fontSize: 15 }}>
-            Get Quotes & Compare Plans <ArrowRight size={17} />
-          </button>
-        </form>
+      <div style={{ textAlign: "center", fontSize: 11.5, color: "#64748b" }}>
+        *Illustrative starting rate. All insurers, plans, premiums and claim figures on Ek Insurance are synthetic demo data.
       </div>
     </div>
   );

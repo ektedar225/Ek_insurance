@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, BookmarkCheck, ShieldCheck } from "lucide-react";
+import { ArrowRight, BookmarkCheck } from "lucide-react";
 import { apiFetch, formatCoverLabel, formatINR } from "../utils/api";
-import { PremiumBreakdown } from "./Illustrations";
 
 const ADDON_DEFS = [
-  { code: "critical_illness", label: "Critical Illness Cover", price: 2300, desc: "Lump sum payout on covered critical diagnoses" },
-  { code: "personal_accident", label: "Personal Accident Cover", price: 650, desc: "Accidental death & disability protection" },
-  { code: "opd_cover", label: "OPD (Outpatient) Cover", price: 1400, desc: "Doctor consultations & diagnostic visits" },
+  { code: "critical_illness", label: "Critical Illness", price: 2300 },
+  { code: "personal_accident", label: "Personal Accident", price: 650 },
+  { code: "opd_cover", label: "OPD Cover", price: 1400 },
 ];
 
 export default function QuoteBreakdownPage({
@@ -74,16 +73,25 @@ export default function QuoteBreakdownPage({
     );
   }
 
+  const adultsCount = quoteParams.members.filter((m) => m.relationship !== "child").length;
+  const childCount = quoteParams.members.filter((m) => m.relationship === "child").length;
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-      <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+    <div style={{ maxWidth: 1020, margin: "0 auto", display: "flex", flexDirection: "column", gap: 18 }}>
+      <div>
+        <button type="button" className="nav-btn" style={{ paddingLeft: 0, fontSize: 13 }} onClick={onBackToCompare}>
+          ← Back to Compare Plans
+        </button>
+      </div>
+      {/* Screen 6 Header */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12 }}>
         <div>
-          <span className="badge badge-blue">{selectedPlan.insurer}</span>
-          <PremiumBreakdown className="spot-art-sm" style={{ float: "right", marginLeft: 16 }} />
-          <h2 style={{ margin: "6px 0 2px", color: "var(--navy)" }}>Premium Breakdown — {selectedPlan.name}</h2>
-          <p style={{ margin: 0, fontSize: 13.5, color: "var(--muted)" }}>
-            Cover: {formatCoverLabel(quoteParams.coverAmount)} • {quoteParams.members.length} member(s) (eldest{" "}
-            {Math.max(...quoteParams.members.map((m) => m.age))}) • Calculated by Ek Insurance Rating Engine
+          <h1 style={{ margin: 0, fontSize: 28, fontWeight: 800, color: "#0f2544" }}>
+            Premium Breakdown – {selectedPlan.name}
+          </h1>
+          <p style={{ margin: "4px 0 0", fontSize: 13.5, color: "#4b5e7a" }}>
+            Cover: {formatCoverLabel(quoteParams.coverAmount)} • {adultsCount} Adult{adultsCount !== 1 ? "s" : ""}
+            {childCount > 0 ? ` + ${childCount} Child${childCount > 1 ? "ren" : ""}` : ""}
           </p>
         </div>
 
@@ -103,102 +111,108 @@ export default function QuoteBreakdownPage({
       {error && <div className="card" style={{ borderColor: "var(--red)", color: "var(--red)" }}>{error}</div>}
 
       {breakdown && (
-        <div className="grid-2" style={{ alignItems: "start" }}>
-          <div className="card">
-            <h3 style={{ margin: "0 0 14px", color: "var(--navy)" }}>Transparent Rating Calculation</h3>
-            <table className="table">
-              <tbody>
-                <tr>
-                  <td>Base premium (from rating table)</td>
-                  <td style={{ textAlign: "right", fontWeight: 600 }}>{formatINR(breakdown.base_premium)}</td>
-                </tr>
-                <tr>
-                  <td>Family factor ({breakdown.family_key.replaceAll("_", " ")})</td>
-                  <td style={{ textAlign: "right", fontWeight: 600 }}>× {breakdown.family_factor.toFixed(2)}</td>
-                </tr>
-                <tr>
-                  <td>Age-band factor (eldest {breakdown.eldest_age} yrs)</td>
-                  <td style={{ textAlign: "right", fontWeight: 600 }}>× {breakdown.age_factor.toFixed(2)}</td>
-                </tr>
-                <tr style={{ background: "#f8fafc" }}>
-                  <td><strong>Plan premium (rounded half-up)</strong></td>
-                  <td style={{ textAlign: "right", fontWeight: 800 }}>{formatINR(breakdown.plan_premium)}</td>
-                </tr>
-                <tr>
-                  <td>Online purchase discount ({breakdown.discount_pct}%)</td>
-                  <td style={{ textAlign: "right", color: "var(--emerald)", fontWeight: 700 }}>− {formatINR(breakdown.online_discount)}</td>
-                </tr>
-                <tr>
-                  <td>Selected add-ons ({breakdown.addons.length})</td>
-                  <td style={{ textAlign: "right", fontWeight: 600 }}>+ {formatINR(breakdown.addons_total)}</td>
-                </tr>
-                <tr>
-                  <td>Taxes ({breakdown.tax_pct}% configured)</td>
-                  <td style={{ textAlign: "right", fontWeight: 600 }}>{formatINR(breakdown.taxes)}</td>
-                </tr>
-                <tr style={{ background: "var(--primary-light)" }}>
-                  <td><strong style={{ fontSize: 16 }}>Total Annual Payable</strong></td>
-                  <td style={{ textAlign: "right" }}>
-                    <div style={{ fontSize: 22, fontWeight: 800, color: "var(--primary)" }}>{formatINR(breakdown.total_payable)}</div>
-                    <div style={{ fontSize: 12, color: "var(--muted)" }}>Approx. {formatINR(breakdown.monthly_equivalent)} / month</div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+        <div style={{ display: "grid", gridTemplateColumns: "1.45fr 0.85fr", gap: 20, alignItems: "start" }}>
+          {/* Left Breakdown Card matching Screen 6 */}
+          <div className="card" style={{ padding: "22px 26px" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12, fontSize: 14.5 }}>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: "#334155" }}>Base premium (from rating table)</span>
+                <strong style={{ color: "#0f2544" }}>{formatINR(breakdown.base_premium)}</strong>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: "#334155" }}>Family factor ({breakdown.family_key.replaceAll("_", " ")})</span>
+                <strong style={{ color: "#0f2544" }}>× {breakdown.family_factor.toFixed(2)}</strong>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: "#334155" }}>Age factor (eldest: {breakdown.eldest_age} years)</span>
+                <strong style={{ color: "#0f2544" }}>× {breakdown.age_factor.toFixed(2)}</strong>
+              </div>
+
+              <div style={{ borderTop: "1px solid #e6eef9", margin: "4px 0" }} />
+
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 16 }}>
+                <strong style={{ color: "#0f2544" }}>Plan premium</strong>
+                <strong style={{ color: "#0f2544" }}>{formatINR(breakdown.plan_premium)}</strong>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: "#334155" }}>Online discount ({breakdown.discount_pct}%)</span>
+                <strong style={{ color: "#dc2626" }}>− {formatINR(breakdown.online_discount)}</strong>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: "#334155" }}>Add-ons (selected)</span>
+                <strong style={{ color: "#0f2544" }}>{formatINR(breakdown.addons_total)}</strong>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: "#334155" }}>Taxes</span>
+                <strong style={{ color: "#0f2544" }}>{formatINR(breakdown.taxes)}</strong>
+              </div>
+
+              <div style={{ borderTop: "1px solid #e6eef9", margin: "4px 0" }} />
+
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                <strong style={{ fontSize: 18, color: "#0f2544" }}>Total annual premium</strong>
+                <div style={{ textAlign: "right" }}>
+                  <div style={{ fontSize: 24, fontWeight: 800, color: "#059669" }}>{formatINR(breakdown.total_payable)}</div>
+                  <div style={{ fontSize: 12.5, color: "#64748b" }}>Approx. {formatINR(breakdown.monthly_equivalent)} per month</div>
+                </div>
+              </div>
+            </div>
 
             {savedQuote && (
-              <div style={{ marginTop: 14, padding: 12, borderRadius: 10, background: "var(--emerald-bg)", color: "#065f46", fontSize: 13 }}>
+              <div style={{ marginTop: 14, padding: 10, borderRadius: 10, background: "var(--emerald-bg)", color: "#065f46", fontSize: 13 }}>
                 <BookmarkCheck size={15} style={{ verticalAlign: "middle", marginRight: 6 }} />
-                Quote saved: <strong>{savedQuote.quote_ref}</strong> (valid until {savedQuote.valid_till})
+                Saved Quote Reference: <strong>{savedQuote.quote_ref}</strong> (valid till {savedQuote.valid_till})
               </div>
             )}
           </div>
 
-          <div className="card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            <h3 style={{ margin: 0, color: "var(--navy)" }}>Add Optional Covers</h3>
-            {ADDON_DEFS.map((ad) => {
-              const checked = selectedAddons.includes(ad.code);
-              return (
-                <label
-                  key={ad.code}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    padding: 14,
-                    borderRadius: 12,
-                    border: checked ? "1.5px solid var(--primary)" : "1px solid var(--border)",
-                    background: checked ? "var(--primary-light)" : "#ffffff",
-                    cursor: "pointer",
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <input type="checkbox" checked={checked} onChange={() => toggleAddon(ad.code)} />
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: 14 }}>{ad.label}</div>
-                      <div style={{ fontSize: 12, color: "var(--muted)" }}>{ad.desc}</div>
-                    </div>
-                  </div>
-                  <div style={{ fontWeight: 700, color: "var(--navy)" }}>+{formatINR(ad.price)}/yr</div>
-                </label>
-              );
-            })}
-
-            <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
-              {user && (
-                <button type="button" className="btn btn-outline" onClick={handleSaveQuote}>
-                  <BookmarkCheck size={16} /> Save Quote
-                </button>
-              )}
-              <button
-                type="button"
-                className="btn btn-primary"
-                style={{ flex: 1 }}
-                onClick={() => onProceedProposal(breakdown, savedQuote)}
-              >
-                <ShieldCheck size={17} /> Proceed to Proposal <ArrowRight size={16} />
-              </button>
+          {/* Right Add-ons Card + CTA */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <div className="card" style={{ padding: "20px 22px" }}>
+              <h3 style={{ margin: "0 0 14px", fontSize: 16, fontWeight: 700, color: "#0f2544" }}>Add optional covers</h3>
+              <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                {ADDON_DEFS.map((ad) => {
+                  const checked = selectedAddons.includes(ad.code);
+                  return (
+                    <label
+                      key={ad.code}
+                      style={{
+                        display: "flex",
+                        alignItems: "flex-start",
+                        gap: 10,
+                        cursor: "pointer",
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleAddon(ad.code)}
+                        style={{ marginTop: 3 }}
+                      />
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: 14, color: "#0f2544" }}>{ad.label}</div>
+                        <div style={{ fontSize: 12.5, color: "#5b677a" }}>{formatINR(ad.price)} / year</div>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
             </div>
+
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ width: "100%", padding: "12px 18px", fontSize: 15 }}
+              onClick={() => onProceedProposal(breakdown, savedQuote)}
+            >
+              Proceed to Proposal <ArrowRight size={16} />
+            </button>
+
+            {user && (
+              <button type="button" className="btn btn-outline btn-sm" onClick={handleSaveQuote}>
+                <BookmarkCheck size={15} /> Save Quote for 7 Days
+              </button>
+            )}
           </div>
         </div>
       )}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { RefreshCw, FileText, XCircle, Edit3, ShieldCheck } from "lucide-react";
+import { Calendar, Users, Shield, RefreshCw, FileText, XCircle, Edit3, Bot, CheckCircle2 } from "lucide-react";
 import { apiFetch, formatCoverLabel, formatINR } from "../utils/api";
 import { PolicyIssued } from "./Illustrations";
 
@@ -8,6 +8,7 @@ export default function DashboardPoliciesPage({ user, onRaiseClaimForPolicy, onA
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
+  const [expandedId, setExpandedId] = useState(null);
   const [endorsePol, setEndorsePol] = useState(null);
   const [endorseForm, setEndorseForm] = useState({ address: "", nominee_name: "", nominee_relationship: "" });
 
@@ -65,18 +66,12 @@ export default function DashboardPoliciesPage({ user, onRaiseClaimForPolicy, onA
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-      <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
-        <PolicyIssued className="spot-art-sm" />
-        <div>
-          <h2 style={{ margin: 0, color: "var(--navy)" }}>My Policies</h2>
-          <p style={{ margin: "2px 0 0", fontSize: 13.5, color: "var(--muted)" }}>
-            Policyholder: <strong>{user?.full_name}</strong> • Masked PAN: <code>{user?.pan_masked || "—"}</code>
-          </p>
-        </div>
-        <div style={{ fontSize: 12.5, background: "#f0f5ff", padding: "8px 14px", borderRadius: 10, color: "var(--primary-dark)" }}>
-          <strong>Waiting period reminder:</strong> 30 days initial (accidents covered day 1) • PED waiting period per wording version at start date.
-        </div>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, color: "#0f2544" }}>
+          My Policies ({policies.length})
+        </h1>
+        <PolicyIssued style={{ width: 58, flexShrink: 0 }} />
       </div>
 
       {msg && <div className="card" style={{ borderColor: "var(--emerald)", background: "var(--emerald-bg)", color: "#065f46" }}>{msg}</div>}
@@ -88,69 +83,122 @@ export default function DashboardPoliciesPage({ user, onRaiseClaimForPolicy, onA
         <div className="card">No policies found yet.</div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          {policies.map((pol) => (
-            <div key={pol.id} className="card">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12, marginBottom: 14 }}>
-                <div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <h3 style={{ margin: 0, color: "var(--navy)" }}>{pol.plan_name} — {pol.insurer}</h3>
-                    <span className={`badge ${pol.status === "Active" ? "badge-green" : "badge-red"}`}>{pol.status}</span>
-                    <span className="badge badge-blue">Wording v{pol.wording_version}</span>
-                  </div>
-                  <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 4 }}>
-                    Policy No: <strong>{pol.policy_no}</strong> • Sum Insured: <strong>{formatCoverLabel(pol.sum_insured)}</strong> • Paid: <strong>{formatINR(pol.premium_paid)}/yr</strong>
-                  </div>
-                </div>
-
-                {pol.status === "Active" && pol.days_until_renewal <= 60 && (
-                  <span className="badge badge-amber">
-                    Renewal due in {pol.days_until_renewal} days (Grace until {pol.grace_period_end})
-                  </span>
-                )}
-              </div>
-
-              <div className="grid-4" style={{ background: "#f8fafc", padding: 14, borderRadius: 10, fontSize: 13, marginBottom: 14 }}>
-                <div><div style={{ color: "var(--muted)", fontSize: 11.5 }}>Policy Period</div><strong>{pol.start_date} → {pol.end_date}</strong></div>
-                <div><div style={{ color: "var(--muted)", fontSize: 11.5 }}>Free-look Ends</div><strong>{pol.free_look_end}</strong></div>
-                <div><div style={{ color: "var(--muted)", fontSize: 11.5 }}>Members Covered</div><strong>{pol.members.map((m) => `${m.name} (${m.age})`).join(", ")}</strong></div>
-                <div><div style={{ color: "var(--muted)", fontSize: 11.5 }}>Nominee</div><strong>{pol.nominee_name} ({pol.nominee_relationship})</strong></div>
-              </div>
-
-              {pol.status === "Cancelled" && pol.refund_amount !== null && (
-                <div style={{ marginBottom: 12, fontSize: 13, color: "var(--muted)" }}>
-                  Free-look refund processed: <strong>{formatINR(pol.refund_amount)}</strong>
-                </div>
-              )}
-
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                {pol.status === "Active" && (
-                  <>
-                    <button className="btn btn-primary btn-sm" onClick={() => onRaiseClaimForPolicy(pol)}>
-                      <FileText size={14} /> Raise a Claim
-                    </button>
-                    <button className="btn btn-outline btn-sm" onClick={() => handleRenew(pol)}>
-                      <RefreshCw size={14} /> Renew Now
-                    </button>
-                    <button
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => {
-                        setEndorsePol(pol);
-                        setEndorseForm({ address: pol.address, nominee_name: pol.nominee_name, nominee_relationship: pol.nominee_relationship });
+          {policies.map((pol) => {
+            const expanded = expandedId === pol.id;
+            return (
+              <div key={pol.id} className="card" style={{ padding: "20px 22px" }}>
+                {/* Top row matching Screen 10 */}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 14 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                    <div
+                      style={{
+                        width: 42,
+                        height: 42,
+                        borderRadius: 12,
+                        background: "#e7f0ff",
+                        color: "#2261e2",
+                        display: "grid",
+                        placeItems: "center",
+                        flexShrink: 0,
                       }}
                     >
-                      <Edit3 size={14} /> Update Address / Nominee
+                      <Shield size={20} />
+                    </div>
+                    <div>
+                      <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: "#0f2544" }}>
+                        {pol.plan_name} – Health Insurance
+                      </h3>
+                      <div style={{ fontSize: 12.5, color: "#5b677a" }}>
+                        Policy No: {pol.policy_no} · {pol.insurer} · Cover {formatCoverLabel(pol.sum_insured)} · Wording v{pol.wording_version}
+                      </div>
+                    </div>
+                  </div>
+                  <span className={`badge ${pol.status === "Active" ? "badge-green" : "badge-red"}`}>{pol.status}</span>
+                </div>
+
+                {/* Middle metadata row */}
+                <div style={{ display: "flex", alignItems: "center", gap: 22, flexWrap: "wrap", fontSize: 13.5, color: "#334155", paddingBottom: 14, borderBottom: "1px solid #edf2fa", marginBottom: 14 }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <Calendar size={15} color="#5b677a" /> {pol.start_date} – {pol.end_date}
+                  </span>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <Users size={15} color="#5b677a" /> {pol.members.length} Member{pol.members.length !== 1 ? "s" : ""}
+                  </span>
+                  <strong style={{ color: "#0f2544" }}>{formatINR(pol.premium_paid)} / year</strong>
+                  {pol.status === "Active" && pol.days_until_renewal <= 60 && (
+                    <span className="badge badge-amber">Renewal due in {pol.days_until_renewal} days</span>
+                  )}
+                </div>
+
+                {/* Bottom bar matching Screen 10 */}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+                  <div
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 7,
+                      background: "#edf9f0",
+                      color: "#047857",
+                      padding: "6px 12px",
+                      borderRadius: 9,
+                      fontSize: 12.5,
+                      fontWeight: 600,
+                    }}
+                  >
+                    <CheckCircle2 size={14} /> Free-look period ends on {pol.free_look_end}
+                  </div>
+
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    <button className="btn btn-outline btn-sm" onClick={() => setExpandedId(expanded ? null : pol.id)}>
+                      {expanded ? "Hide Details" : "View Policy"}
                     </button>
-                    <button className="btn btn-outline btn-sm" onClick={() => onAskAboutPolicy(pol)}>
-                      <ShieldCheck size={14} /> Ask AI about Wording v{pol.wording_version}
-                    </button>
-                    <button className="btn btn-danger btn-sm" onClick={() => handleCancelFreeLook(pol)}>
-                      <XCircle size={14} /> Cancel (Free-Look)
-                    </button>
-                  </>
+                    {pol.status === "Active" && (
+                      <button className="btn btn-primary btn-sm" onClick={() => onRaiseClaimForPolicy(pol)}>
+                        <FileText size={14} /> Raise a Claim
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {expanded && (
+                  <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #edf2fa", display: "flex", flexDirection: "column", gap: 12 }}>
+                    <div className="grid-3" style={{ background: "#f8fafc", padding: 12, borderRadius: 10, fontSize: 13 }}>
+                      <div><strong>Members:</strong> {pol.members.map((m) => `${m.name} (${m.age})`).join(", ")}</div>
+                      <div><strong>Nominee:</strong> {pol.nominee_name} ({pol.nominee_relationship})</div>
+                      <div><strong>Address:</strong> {pol.address}</div>
+                    </div>
+                    {pol.status === "Cancelled" && pol.refund_amount !== null && (
+                      <div style={{ fontSize: 13, color: "#4b5e7a" }}>
+                        Free-look refund processed: <strong>{formatINR(pol.refund_amount)}</strong>
+                      </div>
+                    )}
+                    {pol.status === "Active" && (
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        <button className="btn btn-outline btn-sm" onClick={() => handleRenew(pol)}>
+                          <RefreshCw size={13} /> Renew Now
+                        </button>
+                        <button
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => {
+                            setEndorsePol(pol);
+                            setEndorseForm({ address: pol.address, nominee_name: pol.nominee_name, nominee_relationship: pol.nominee_relationship });
+                          }}
+                        >
+                          <Edit3 size={13} /> Update Address / Nominee
+                        </button>
+                        <button className="btn btn-outline btn-sm" onClick={() => onAskAboutPolicy(pol)}>
+                          <Bot size={13} /> Ask AI about Wording v{pol.wording_version}
+                        </button>
+                        <button className="btn btn-danger btn-sm" onClick={() => handleCancelFreeLook(pol)}>
+                          <XCircle size={13} /> Cancel (Free-Look)
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -158,18 +206,9 @@ export default function DashboardPoliciesPage({ user, onRaiseClaimForPolicy, onA
         <form className="card" onSubmit={handleEndorseSave} style={{ borderColor: "var(--primary)" }}>
           <h3 style={{ margin: "0 0 12px" }}>Endorse Policy {endorsePol.policy_no}</h3>
           <div className="grid-3" style={{ marginBottom: 12 }}>
-            <div>
-              <label className="label">Address</label>
-              <input className="input" value={endorseForm.address} onChange={(e) => setEndorseForm({ ...endorseForm, address: e.target.value })} />
-            </div>
-            <div>
-              <label className="label">Nominee Name</label>
-              <input className="input" value={endorseForm.nominee_name} onChange={(e) => setEndorseForm({ ...endorseForm, nominee_name: e.target.value })} />
-            </div>
-            <div>
-              <label className="label">Relationship</label>
-              <input className="input" value={endorseForm.nominee_relationship} onChange={(e) => setEndorseForm({ ...endorseForm, nominee_relationship: e.target.value })} />
-            </div>
+            <div><label className="label">Address</label><input className="input" value={endorseForm.address} onChange={(e) => setEndorseForm({ ...endorseForm, address: e.target.value })} /></div>
+            <div><label className="label">Nominee Name</label><input className="input" value={endorseForm.nominee_name} onChange={(e) => setEndorseForm({ ...endorseForm, nominee_name: e.target.value })} /></div>
+            <div><label className="label">Relationship</label><input className="input" value={endorseForm.nominee_relationship} onChange={(e) => setEndorseForm({ ...endorseForm, nominee_relationship: e.target.value })} /></div>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
             <button type="submit" className="btn btn-primary btn-sm">Save Endorsement</button>

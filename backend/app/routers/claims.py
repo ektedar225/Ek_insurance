@@ -13,23 +13,31 @@ from app.services.agent_service import log_audit
 router = APIRouter(prefix="/api/claims", tags=["claims"])
 
 
+def _fmt_date(val) -> Optional[str]:
+    if not val:
+        return None
+    if hasattr(val, "hour"):
+        return val.date().isoformat()
+    return val.isoformat()
+
+
 def _serialize_claim(cl: Claim, policy: Policy, plan: Optional[Plan], member: Optional[PolicyMember]) -> dict:
     tracker = [
-        {"step": "Intimated", "status": "completed", "date": cl.intimated_at.isoformat()},
+        {"step": "Intimated", "status": "completed", "date": _fmt_date(cl.intimated_at)},
         {
             "step": "Documents complete",
             "status": "completed" if cl.docs_completed_at else "pending",
-            "date": cl.docs_completed_at.isoformat() if cl.docs_completed_at else None,
+            "date": _fmt_date(cl.docs_completed_at),
         },
         {
             "step": "Eligibility check",
             "status": "completed" if cl.status == "Decided" else ("in_progress" if cl.eligibility_checked_at else "pending"),
-            "date": cl.eligibility_checked_at.date().isoformat() if cl.eligibility_checked_at else None,
+            "date": _fmt_date(cl.eligibility_checked_at),
         },
         {
             "step": "Decision",
             "status": "completed" if cl.status == "Decided" else "pending",
-            "date": cl.decided_at.date().isoformat() if cl.decided_at else None,
+            "date": _fmt_date(cl.decided_at),
         },
     ]
     return {
