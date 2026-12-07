@@ -8,7 +8,6 @@ import {
   LayoutDashboard,
   ClipboardCheck,
   ShieldCheck,
-  UserRound,
 } from "lucide-react";
 import TopNav from "./components/TopNav";
 import { apiFetch, getToken, setToken } from "./utils/api";
@@ -27,10 +26,46 @@ import AdminDashboardPage from "./components/AdminDashboardPage";
 import ClaimsDashboardPage from "./components/ClaimsDashboardPage";
 import FloatingChatbot from "./components/FloatingChatbot";
 
+const PAGE_TO_PATH = {
+  home: "/",
+  auth: "/login",
+  plans: "/plans",
+  compare: "/plans",
+  breakdown: "/breakdown",
+  proposal: "/proposal",
+  payment: "/payment",
+  policies: "/policies",
+  claims: "/claims",
+  ai: "/ai",
+  admin_portal_login: "/admin",
+  admin_dashboard: "/admin/dashboard",
+  claims_portal_login: "/claims-staff",
+  claims_dashboard: "/claims-staff/dashboard",
+};
+
+function pageFromPath(pathname) {
+  const p = (pathname || "/").toLowerCase().replace(/\/+$/, "") || "/";
+  if (p === "/admin" || p === "/admin/login") return { page: "admin_portal_login", authMode: "login" };
+  if (p === "/admin/dashboard") return { page: "admin_dashboard", authMode: "login" };
+  if (p === "/claims-staff" || p === "/claims-staff/login") return { page: "claims_portal_login", authMode: "login" };
+  if (p === "/claims-staff/dashboard") return { page: "claims_dashboard", authMode: "login" };
+  if (p === "/register") return { page: "auth", authMode: "register" };
+  if (p === "/login") return { page: "auth", authMode: "login" };
+  if (p === "/plans") return { page: "compare", authMode: "login" };
+  if (p === "/breakdown") return { page: "breakdown", authMode: "login" };
+  if (p === "/proposal") return { page: "proposal", authMode: "login" };
+  if (p === "/payment") return { page: "payment", authMode: "login" };
+  if (p === "/policies") return { page: "policies", authMode: "login" };
+  if (p === "/claims") return { page: "claims", authMode: "login" };
+  if (p === "/ai") return { page: "ai", authMode: "login" };
+  return { page: "home", authMode: "login" };
+}
+
 export default function App() {
-  const [page, setPage] = useState("home");
+  const initialRoute = pageFromPath(window.location.pathname);
+  const [page, setPageState] = useState(initialRoute.page);
   const [user, setUser] = useState(null);
-  const [authMode, setAuthMode] = useState("login");
+  const [authMode, setAuthMode] = useState(initialRoute.authMode);
 
   const [quoteParams, setQuoteParams] = useState({
     members: [
@@ -50,10 +85,40 @@ export default function App() {
   const [aiTab, setAiTab] = useState("advisor");
   const [aiPlanFilter, setAiPlanFilter] = useState("BG-FS");
 
+  const setPage = (nextPage, modeOverride = null) => {
+    setPageState(nextPage);
+    let targetPath = PAGE_TO_PATH[nextPage] || "/";
+    if (nextPage === "auth" && (modeOverride === "register" || authMode === "register")) {
+      targetPath = "/register";
+    }
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({ page: nextPage }, "", targetPath);
+    }
+  };
+
+  useEffect(() => {
+    const onPopState = () => {
+      const r = pageFromPath(window.location.pathname);
+      setAuthMode(r.authMode);
+      setPageState(r.page);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
   useEffect(() => {
     if (getToken()) {
       apiFetch("/api/auth/me")
-        .then(setUser)
+        .then((u) => {
+          setUser(u);
+          // If user landed directly on /admin or /claims-staff while already logged in with that role, open their dashboard
+          const currentPath = window.location.pathname.toLowerCase();
+          if (currentPath.startsWith("/admin") && u.role === "admin") {
+            setPage("admin_dashboard");
+          } else if (currentPath.startsWith("/claims-staff") && u.role !== "customer") {
+            setPage("claims_dashboard");
+          }
+        })
         .catch(() => setToken(""));
     }
   }, []);
@@ -100,12 +165,11 @@ export default function App() {
     setPage("compare");
   };
 
-  /** Central router used by the top navigation and the sidebar. */
   const navigate = (target, opts = {}) => {
     const staff = user && user.role !== "customer";
     if (opts.auth && !user) {
       setAuthMode("login");
-      setPage("auth");
+      setPage("auth", "login");
       return;
     }
     switch (target) {
@@ -133,7 +197,11 @@ export default function App() {
   };
 
   const isStaff = user && user.role !== "customer";
-  const isDedicatedPortalView = page === "admin_dashboard" || page === "claims_dashboard";
+  const isDedicatedPortalView =
+    page === "admin_dashboard" ||
+    page === "claims_dashboard" ||
+    page === "admin_portal_login" ||
+    page === "claims_portal_login";
 
   return (
     <div>
@@ -142,15 +210,15 @@ export default function App() {
         user={user}
         onNavigate={navigate}
         onLogout={handleLogout}
-        onLogin={() => { setAuthMode("login"); setPage("auth"); }}
-        onRegister={() => { setAuthMode("register"); setPage("auth"); }}
+        onLogin={() => { setAuthMode("login"); setPage("auth", "login"); }}
+        onRegister={() => { setAuthMode("register"); setPage("auth", "register"); }}
       />
 
       <div className="app-shell">
         {user && !isDedicatedPortalView && (
           <aside className="sidebar">
             <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.06em", color: "#64748b", padding: "6px 12px" }}>
-              SecureShield Workspace
+              Ek Insurance Workspace
             </div>
             <button className={`side-btn ${page === "home" ? "active" : ""}`} onClick={() => setPage("home")}>
               <Home size={16} /> Quick Quote
@@ -179,7 +247,7 @@ export default function App() {
               </button>
             )}
             <button className={`side-btn ${page === "ai" ? "active" : ""}`} onClick={() => setPage("ai")}>
-              <Bot size={16} /> Ask SecureShield (AI)
+              <Bot size={16} /> Ask Ek Insurance (AI)
             </button>
           </aside>
         )}
@@ -207,6 +275,7 @@ export default function App() {
               portal="admin"
               onAuthSuccess={handleAuthSuccess}
               onBackHome={() => setPage("home")}
+              onSwitchPortal={() => setPage("claims_portal_login")}
             />
           )}
 
@@ -215,12 +284,35 @@ export default function App() {
               portal="claims_staff"
               onAuthSuccess={handleAuthSuccess}
               onBackHome={() => setPage("home")}
+              onSwitchPortal={() => setPage("admin_portal_login")}
             />
           )}
 
-          {page === "admin_dashboard" && <AdminDashboardPage user={user} />}
+          {page === "admin_dashboard" && (
+            user?.role === "admin" ? (
+              <AdminDashboardPage user={user} />
+            ) : (
+              <PortalLoginPage
+                portal="admin"
+                onAuthSuccess={handleAuthSuccess}
+                onBackHome={() => setPage("home")}
+                onSwitchPortal={() => setPage("claims_portal_login")}
+              />
+            )
+          )}
 
-          {page === "claims_dashboard" && <ClaimsDashboardPage user={user} />}
+          {page === "claims_dashboard" && (
+            user && user.role !== "customer" ? (
+              <ClaimsDashboardPage user={user} />
+            ) : (
+              <PortalLoginPage
+                portal="claims_staff"
+                onAuthSuccess={handleAuthSuccess}
+                onBackHome={() => setPage("home")}
+                onSwitchPortal={() => setPage("admin_portal_login")}
+              />
+            )
+          )}
 
           {page === "compare" && (
             <ComparePlansPage
@@ -256,7 +348,7 @@ export default function App() {
               selectedAddons={selectedAddons}
               savedQuote={savedQuote}
               user={user}
-              onNeedAuth={() => { setAuthMode("login"); setPage("auth"); }}
+              onNeedAuth={() => { setAuthMode("login"); setPage("auth", "login"); }}
               onProposalAccepted={(prop) => {
                 setActiveProposal(prop);
                 setPage("payment");

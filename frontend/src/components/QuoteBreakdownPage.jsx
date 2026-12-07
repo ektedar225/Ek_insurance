@@ -83,7 +83,7 @@ export default function QuoteBreakdownPage({
           <h2 style={{ margin: "6px 0 2px", color: "var(--navy)" }}>Premium Breakdown — {selectedPlan.name}</h2>
           <p style={{ margin: 0, fontSize: 13.5, color: "var(--muted)" }}>
             Cover: {formatCoverLabel(quoteParams.coverAmount)} • {quoteParams.members.length} member(s) (eldest{" "}
-            {Math.max(...quoteParams.members.map((m) => m.age))}) • Calculated by SecureShield Rating Engine
+            {Math.max(...quoteParams.members.map((m) => m.age))}) • Calculated by Ek Insurance Rating Engine
           </p>
         </div>
 

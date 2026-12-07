@@ -10,7 +10,7 @@ export default function FloatingChatbot({ onGetQuoteFromAdvisor }) {
   const [messages, setMessages] = useState([
     {
       role: "assistant",
-      text: "Namaste! I am the SecureShield AI Chatbot. Switch between Plan Advisor (AI-A) for personalized plan recommendations or Policy Q&A (AI-B) for grounded policy wording answers.",
+      text: "Namaste! I am the Ek Insurance AI Chatbot. Switch between Plan Advisor (AI-A) for personalized plan recommendations or Policy Q&A (AI-B) for grounded policy wording answers.",
     },
   ]);
 
@@ -44,9 +44,9 @@ export default function FloatingChatbot({ onGetQuoteFromAdvisor }) {
 
   return (
     <>
-      <button className="chat-fab" onClick={() => setOpen(!open)} aria-label="Open SecureShield AI Chatbot">
+      <button className="chat-fab" onClick={() => setOpen(!open)} aria-label="Open Ek Insurance AI Chatbot">
         <MessageSquare size={18} />
-        SecureShield AI Chat
+        Ek Insurance AI Chat
       </button>
 
       {open && (
@@ -55,7 +55,7 @@ export default function FloatingChatbot({ onGetQuoteFromAdvisor }) {
             <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
               <Bot size={20} />
               <div>
-                <div style={{ fontWeight: 700, fontSize: 14.5 }}>SecureShield AI Chatbot</div>
+                <div style={{ fontWeight: 700, fontSize: 14.5 }}>Ek Insurance AI Chatbot</div>
                 <div style={{ fontSize: 11, opacity: 0.85 }}>Grounded • Rating Engine Verified</div>
               </div>
             </div>
@@ -131,7 +131,7 @@ export default function FloatingChatbot({ onGetQuoteFromAdvisor }) {
                 )}
               </div>
             ))}
-            {loading && <div style={{ fontSize: 12.5, color: "var(--muted)" }}>SecureShield AI is thinking...</div>}
+            {loading && <div style={{ fontSize: 12.5, color: "var(--muted)" }}>Ek Insurance AI is thinking...</div>}
           </div>
 
           <div style={{ padding: "6px 12px", display: "flex", gap: 6, overflowX: "auto", borderTop: "1px solid var(--border)" }}>

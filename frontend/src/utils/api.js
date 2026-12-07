@@ -1,12 +1,12 @@
 const API_BASE = "";
 
 export function getToken() {
-  return localStorage.getItem("secureshield_token") || "";
+  return localStorage.getItem("ek_insurance_token") || "";
 }
 
 export function setToken(token) {
-  if (token) localStorage.setItem("secureshield_token", token);
-  else localStorage.removeItem("secureshield_token");
+  if (token) localStorage.setItem("ek_insurance_token", token);
+  else localStorage.removeItem("ek_insurance_token");
 }
 
 export async function apiFetch(path, options = {}) {

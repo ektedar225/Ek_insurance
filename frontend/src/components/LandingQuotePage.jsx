@@ -103,7 +103,7 @@ export default function LandingQuotePage({ quoteParams, setQuoteParams, onGetQuo
                 <Bot size={19} />
               </span>
               <div>
-                <div className="trust-title">Ask the SecureShield AI plan advisor</div>
+                <div className="trust-title">Ask the Ek Insurance AI plan advisor</div>
                 <div className="trust-sub" style={{ color: "var(--primary)", fontWeight: 600 }}>
                   Describe your family and budget in plain language →
                 </div>
@@ -114,7 +114,7 @@ export default function LandingQuotePage({ quoteParams, setQuoteParams, onGetQuo
           <HeroFamily className="hero-art" />
 
           <div className="hero-note">
-            *Illustrative starting rate. All insurers, plans, premiums and ratios on SecureShield are
+            *Illustrative starting rate. All insurers, plans, premiums and ratios on Ek Insurance are
             synthetic data created for this hackathon demonstration.
           </div>
         </div>

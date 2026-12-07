@@ -244,7 +244,7 @@ def seed_all(db: Session, force_reset: bool = False) -> None:
             ),
             CustomerProfile(
                 user_id=admin.id,
-                full_name="SecureShield Admin",
+                full_name="Ek Insurance Admin",
                 dob=date(1986, 1, 20),
                 pan_encrypted=encrypt_pan("ADMIN0004D"),
                 pan_masked=mask_pan("ADMIN0004D"),

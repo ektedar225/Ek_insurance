@@ -235,7 +235,7 @@ export default function ProposalPage({
             </div>
           ) : (
             <div style={{ fontSize: 13, color: "var(--red)", fontWeight: 600 }}>
-              Payment is disabled because this proposal is {result.status}. {result.status === "Referred" ? "An SecureShield Underwriter must review it in the Staff Console." : ""}
+              Payment is disabled because this proposal is {result.status}. {result.status === "Referred" ? "An Ek Insurance Underwriter must review it in the Staff Console." : ""}
             </div>
           )}
         </div>

@@ -11,7 +11,7 @@ import {
 export function getFirebaseConfig() {
   let localCfg = null;
   try {
-    const raw = localStorage.getItem("secureshield_firebase_config");
+    const raw = localStorage.getItem("ek_firebase_config");
     if (raw) localCfg = JSON.parse(raw);
   } catch {
     localCfg = null;

@@ -11,6 +11,9 @@ import {
   Flame,
   MonitorCheck,
   ClipboardList,
+  Link2,
+  KeyRound,
+  ArrowRightLeft,
 } from "lucide-react";
 import { apiFetch, setToken } from "../utils/api";
 import {
@@ -21,6 +24,9 @@ import {
 
 const PORTAL_META = {
   admin: {
+    routePath: "/admin",
+    otherRoutePath: "/claims-staff",
+    otherLabel: "Go to Claims Staff Portal (/claims-staff)",
     title: "Admin Portal",
     subtitle: "Manage plans, rating, underwriting rules, knowledge base, users and platform settings.",
     loginHeading: "Admin Login",
@@ -32,9 +38,14 @@ const PORTAL_META = {
       "Users & Roles",
       "Audit & Governance",
     ],
-    quickUsers: [{ label: "Admin (admin@ekinsurance.example)", email: "admin@ekinsurance.example" }],
+    credentials: [
+      { role: "Platform Admin", email: "admin@ekinsurance.example", password: "Demo@1234" },
+    ],
   },
   claims_staff: {
+    routePath: "/claims-staff",
+    otherRoutePath: "/admin",
+    otherLabel: "Go to Admin Portal (/admin)",
     title: "Claims Staff Portal",
     subtitle: "Review claims, check eligibility, request documents and make decisions.",
     loginHeading: "Claims Staff Login",
@@ -46,15 +57,15 @@ const PORTAL_META = {
       "Approvals (Up to ₹1,00,000)",
       "Escalate to Senior Manager",
     ],
-    quickUsers: [
-      { label: "Claims Officer (sunil.pawar@ekinsurance.example)", email: "sunil.pawar@ekinsurance.example" },
-      { label: "Senior Claims Manager (rahul.verma@ekinsurance.example)", email: "rahul.verma@ekinsurance.example" },
-      { label: "Underwriter (meena.iyer@ekinsurance.example)", email: "meena.iyer@ekinsurance.example" },
+    credentials: [
+      { role: "Claims Officer (≤ ₹1,00,000)", email: "sunil.pawar@ekinsurance.example", password: "Demo@1234" },
+      { role: "Senior Claims Manager (> ₹1L)", email: "rahul.verma@ekinsurance.example", password: "Demo@1234" },
+      { role: "Underwriter (Referrals)", email: "meena.iyer@ekinsurance.example", password: "Demo@1234" },
     ],
   },
 };
 
-export default function PortalLoginPage({ portal = "admin", onAuthSuccess, onBackHome }) {
+export default function PortalLoginPage({ portal = "admin", onAuthSuccess, onBackHome, onSwitchPortal }) {
   const meta = PORTAL_META[portal] || PORTAL_META.admin;
   const [email, setEmail] = useState(meta.defaultEmail);
   const [password, setPassword] = useState("Demo@1234");
@@ -65,9 +76,11 @@ export default function PortalLoginPage({ portal = "admin", onAuthSuccess, onBac
   const [error, setError] = useState("");
 
   const frontendFirebaseReady = isFirebaseConfigured();
+  const fullPortalUrl = `${window.location.origin}${meta.routePath}`;
 
   useEffect(() => {
     setEmail(meta.defaultEmail);
+    setPassword("Demo@1234");
     setError("");
   }, [portal, meta.defaultEmail]);
 
@@ -132,13 +145,15 @@ export default function PortalLoginPage({ portal = "admin", onAuthSuccess, onBac
     }
   };
 
-  const handleQuickDemo = async (demoEmail) => {
+  const handleQuickDemo = async (demoEmail, demoPass) => {
+    setEmail(demoEmail);
+    setPassword(demoPass);
     setError("");
     setLoading(true);
     try {
       const res = await apiFetch("/api/auth/login", {
         method: "POST",
-        body: JSON.stringify({ identifier: demoEmail, password: "Demo@1234" }),
+        body: JSON.stringify({ identifier: demoEmail, password: demoPass }),
       });
       setToken(res.access_token);
       onAuthSuccess(res.user);
@@ -150,36 +165,41 @@ export default function PortalLoginPage({ portal = "admin", onAuthSuccess, onBac
   };
 
   return (
-    <div style={{ maxWidth: 1020, margin: "24px auto", padding: "0 12px" }}>
+    <div style={{ maxWidth: 1040, margin: "24px auto", padding: "0 12px" }}>
       <div
         className="card"
         style={{
           padding: 36,
           background: "linear-gradient(135deg, #f4f8ff 0%, #eef5ff 55%, #ffffff 100%)",
           display: "grid",
-          gridTemplateColumns: "1.05fr 0.95fr",
+          gridTemplateColumns: "1.08fr 0.92fr",
           gap: 36,
           alignItems: "center",
         }}
       >
         {/* Left Portal Info Column */}
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 22 }}>
-            <div className="brand-icon">EK</div>
-            <div>
-              <div style={{ fontWeight: 800, fontSize: 20, color: "var(--navy)" }}>SecureShield</div>
-              <div style={{ fontSize: 12, color: "var(--muted)" }}>Insurance Marketplace</div>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10, marginBottom: 18 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div className="brand-icon">EK</div>
+              <div>
+                <div style={{ fontWeight: 800, fontSize: 20, color: "var(--navy)" }}>Ek Insurance®</div>
+                <div style={{ fontSize: 12, color: "var(--muted)" }}>Insurance Marketplace</div>
+              </div>
             </div>
+            <span className="badge badge-blue">
+              <Link2 size={12} /> {fullPortalUrl}
+            </span>
           </div>
 
           <h1 style={{ margin: "0 0 10px", fontSize: 32, color: "var(--navy)", fontWeight: 800 }}>{meta.title}</h1>
-          <p style={{ margin: "0 0 22px", fontSize: 15, color: "var(--muted)", maxWidth: 420 }}>{meta.subtitle}</p>
+          <p style={{ margin: "0 0 20px", fontSize: 15, color: "var(--muted)", maxWidth: 440 }}>{meta.subtitle}</p>
 
           <div style={{ display: "flex", gap: 20, alignItems: "center", marginBottom: 18 }}>
             <div
               style={{
-                width: 96,
-                height: 96,
+                width: 92,
+                height: 92,
                 borderRadius: 20,
                 background: "#e0ecff",
                 display: "grid",
@@ -188,10 +208,10 @@ export default function PortalLoginPage({ portal = "admin", onAuthSuccess, onBac
                 flexShrink: 0,
               }}
             >
-              {portal === "admin" ? <MonitorCheck size={46} /> : <ClipboardList size={46} />}
+              {portal === "admin" ? <MonitorCheck size={44} /> : <ClipboardList size={44} />}
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {meta.checklist.map((item) => (
                 <div key={item} style={{ display: "flex", alignItems: "center", gap: 9, fontSize: 14, color: "var(--navy)", fontWeight: 500 }}>
                   <Check size={16} color="#1a64db" strokeWidth={2.5} />
@@ -201,24 +221,60 @@ export default function PortalLoginPage({ portal = "admin", onAuthSuccess, onBac
             </div>
           </div>
 
-          <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid var(--border)" }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--muted)", marginBottom: 8 }}>
-              Quick Demo Sign-In ({portal === "admin" ? "Admin" : "Staff Roles"}):
+          {/* Dedicated Login ID & Password Reference Card */}
+          <div style={{ background: "#ffffff", border: "1px solid var(--border)", borderRadius: 14, padding: 14, marginTop: 14 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12.5, fontWeight: 700, color: "var(--navy)", marginBottom: 10 }}>
+              <KeyRound size={15} color="#1a64db" /> Portal Login ID & Password
             </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {meta.quickUsers.map((u) => (
-                <button
-                  key={u.email}
-                  type="button"
-                  className="btn btn-outline btn-sm"
-                  onClick={() => handleQuickDemo(u.email)}
-                  disabled={loading}
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {meta.credentials.map((cred) => (
+                <div
+                  key={cred.email}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 10,
+                    padding: "8px 10px",
+                    background: "#f8fafc",
+                    borderRadius: 10,
+                    fontSize: 12.5,
+                  }}
                 >
-                  {u.label}
-                </button>
+                  <div>
+                    <div style={{ fontWeight: 700, color: "var(--navy)" }}>{cred.role}</div>
+                    <div style={{ color: "var(--muted)" }}>
+                      ID: <code>{cred.email}</code> • Pass: <code>{cred.password}</code>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => handleQuickDemo(cred.email, cred.password)}
+                    disabled={loading}
+                  >
+                    Sign In
+                  </button>
+                </div>
               ))}
             </div>
           </div>
+
+          {onSwitchPortal && (
+            <div style={{ marginTop: 14 }}>
+              <a
+                href={meta.otherRoutePath}
+                className="btn btn-ghost btn-sm"
+                style={{ textDecoration: "none" }}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onSwitchPortal();
+                }}
+              >
+                <ArrowRightLeft size={14} /> {meta.otherLabel}
+              </a>
+            </div>
+          )}
         </div>
 
         {/* Right Login Box */}
@@ -250,13 +306,13 @@ export default function PortalLoginPage({ portal = "admin", onAuthSuccess, onBac
             <h2 style={{ margin: 0, fontSize: 22, color: "var(--navy)" }}>{meta.loginHeading}</h2>
             <div style={{ marginTop: 6, display: "flex", justifyContent: "center", gap: 6, flexWrap: "wrap" }}>
               <span className={`badge ${frontendFirebaseReady && backendFirebaseOk ? "badge-green" : "badge-blue"}`}>
-                <Flame size={12} /> Firebase Auth {frontendFirebaseReady ? "SDK Ready" : "Configurable"}
+                <Flame size={12} /> Firebase Auth {frontendFirebaseReady ? "Connected (ek-insurance)" : "Configurable"}
               </span>
             </div>
           </div>
 
           <div style={{ marginBottom: 14 }}>
-            <label className="label">Email</label>
+            <label className="label">Login ID (Email)</label>
             <div style={{ position: "relative" }}>
               <Mail size={16} color="#64748b" style={{ position: "absolute", left: 12, top: 12 }} />
               <input

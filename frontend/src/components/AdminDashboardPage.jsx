@@ -173,7 +173,7 @@ export default function AdminDashboardPage({ user }) {
 
   const handleSaveFirebaseCfg = (e) => {
     e.preventDefault();
-    localStorage.setItem("secureshield_firebase_config", JSON.stringify(fbCfg));
+    localStorage.setItem("ek_firebase_config", JSON.stringify(fbCfg));
     setMsg("Firebase Web App configuration saved in browser! Google & Firebase Email login are now ready on portals.");
   };
 
@@ -225,7 +225,7 @@ export default function AdminDashboardPage({ user }) {
           <>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <h2 style={{ margin: 0, color: "var(--navy)" }}>Admin Dashboard</h2>
-              <span className="badge badge-blue">SecureShield Governance</span>
+              <span className="badge badge-blue">Ek Insurance Governance</span>
             </div>
 
             <div className="grid-4">

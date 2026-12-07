@@ -216,9 +216,9 @@ export default function AiHubPage({
           <div className="card">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 10 }}>
               <div>
-                <h3 style={{ margin: 0, color: "var(--navy)" }}>Ask SecureShield — Grounded Policy Knowledge (RAG)</h3>
+                <h3 style={{ margin: 0, color: "var(--navy)" }}>Ask Ek Insurance — Grounded Policy Knowledge (RAG)</h3>
                 <p style={{ margin: "2px 0 0", fontSize: 13, color: "var(--muted)" }}>
-                  Answers strictly from approved, versioned SecureShield documents. Respects policy start-date wording & role access control.
+                  Answers strictly from approved, versioned Ek Insurance documents. Respects policy start-date wording & role access control.
                 </p>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>

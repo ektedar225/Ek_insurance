@@ -53,7 +53,7 @@ export default function PaymentIssuedPage({ proposal, selectedPlan, user, onGoTo
           <PolicyIssued style={{ width: "100%", maxWidth: 320, display: "block", margin: "-12px auto 0" }} />
           <h2 style={{ margin: "0 0 6px", color: "var(--navy)" }}>Your Policy is Issued!</h2>
           <p style={{ margin: "0 0 22px", color: "var(--muted)" }}>
-            Thank you, {user?.full_name}. Your SecureShield health policy is now active.
+            Thank you, {user?.full_name}. Your Ek Insurance health policy is now active.
             {issuedResult.idempotent_replay && (
               <span className="badge badge-blue" style={{ marginLeft: 8 }}>Idempotent Replay (No Double Charge)</span>
             )}

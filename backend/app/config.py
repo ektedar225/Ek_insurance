@@ -3,7 +3,7 @@ from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
-    app_name: str = "SecureShield"
+    app_name: str = "Ek Insurance"
     environment: str = "development"
     database_url: str = "sqlite:///./ek_insurance.db"
     secret_key: str = "ek-insurance-dev-jwt-secret-change-in-prod-2026"

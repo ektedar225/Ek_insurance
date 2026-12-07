@@ -5,7 +5,7 @@ import {
   SlidersHorizontal, Home, BadgePercent, BookOpen, Phone,
 } from "lucide-react";
 
-/** Category mega-menu definition — mirrors the SecureShield mock navigation. */
+/** Category mega-menu definition — Ek Insurance navigation. */
 const MENUS = [
   {
     key: "health",
@@ -59,10 +59,10 @@ const MENUS = [
     label: "Support",
     icon: LifeBuoy,
     items: [
-      { title: "Ask SecureShield (AI)", sub: "Grounded answers from approved policy wordings", go: "ai_rag", icon: Bot },
+      { title: "Ask Ek Insurance (AI)", sub: "Grounded answers from approved policy wordings", go: "ai_rag", icon: Bot },
       { title: "Plan advisor (AI)", sub: "Describe your family, get a ranked shortlist", go: "ai_advisor", icon: Bot },
-      { title: "Admin portal", sub: "Knowledge versions, guardrails, kill switch", go: "admin", icon: ShieldCheck },
-      { title: "Contact care", sub: "1800-000-0000 · care@secureshield.example", soon: true, icon: Phone },
+      { title: "Admin portal (/admin)", sub: "Knowledge versions, guardrails, kill switch", go: "admin", icon: ShieldCheck },
+      { title: "Contact care", sub: "1800-000-0000 · care@ekinsurance.example", soon: true, icon: Phone },
     ],
   },
 ];
@@ -107,7 +107,7 @@ export default function TopNav({ page, user, onNavigate, onLogout, onLogin, onRe
             <Shield size={19} strokeWidth={2.6} />
           </div>
           <div>
-            <div className="brand-title">SecureShield</div>
+            <div className="brand-title">Ek Insurance</div>
             <div className="brand-sub">Insurance Marketplace</div>
           </div>
         </div>
@@ -158,7 +158,23 @@ export default function TopNav({ page, user, onNavigate, onLogout, onLogin, onRe
           })}
         </nav>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <a
+            href="/claims-staff"
+            className="nav-pill"
+            style={{ textDecoration: "none" }}
+            onClick={(e) => { e.preventDefault(); onNavigate("claims_staff"); }}
+          >
+            <ClipboardCheck size={14} /> Claims Staff
+          </a>
+          <a
+            href="/admin"
+            className="nav-pill"
+            style={{ textDecoration: "none" }}
+            onClick={(e) => { e.preventDefault(); onNavigate("admin"); }}
+          >
+            <ShieldCheck size={14} /> Admin
+          </a>
           <button className="nav-pill" onClick={() => onNavigate("policies", { auth: true })}>
             <Shield size={15} /> My Policy
           </button>
@@ -193,7 +209,7 @@ export default function TopNav({ page, user, onNavigate, onLogout, onLogin, onRe
                   </button>
                   <button className="navmenu-link" onClick={() => { setOpenAvatar(false); onNavigate("ai_rag"); }}>
                     <span className="navmenu-link-icon"><Bot size={15} /></span>
-                    <span className="navmenu-link-title">Ask SecureShield (AI)</span>
+                    <span className="navmenu-link-title">Ask Ek Insurance (AI)</span>
                   </button>
                   <button className="navmenu-link" onClick={() => { setOpenAvatar(false); onLogout(); }}>
                     <span className="navmenu-link-icon"><LogOut size={15} /></span>

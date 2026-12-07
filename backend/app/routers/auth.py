@@ -123,6 +123,8 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
 def login(payload: LoginRequest, db: Session = Depends(get_db)):
     ident = payload.identifier.strip()
     ident_lower = ident.lower()
+    if ident_lower.endswith("@ekinsurance.com"):
+        ident_lower = ident_lower.replace("@ekinsurance.com", "@ekinsurance.example")
     mobile_norm = ident.replace(" ", "")
     if mobile_norm.isdigit() and len(mobile_norm) == 10:
         mobile_norm = f"+91{mobile_norm}"
@@ -151,7 +153,7 @@ async def firebase_login(payload: FirebaseAuthRequest, db: Session = Depends(get
         if not user or user.role != "admin":
             raise HTTPException(
                 status_code=403,
-                detail="Firebase account is not authorized as an SecureShield Admin.",
+                detail="Firebase account is not authorized as an Ek Insurance Admin.",
             )
     elif payload.portal == "claims_staff":
         if not user or user.role not in ("claims_officer", "senior_claims_manager", "underwriter", "admin"):

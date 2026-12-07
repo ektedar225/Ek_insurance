@@ -1,5 +1,5 @@
 /**
- * SecureShield — flat "cartoon" illustration library.
+ * Ek Insurance — flat "cartoon" illustration library.
  * Hand-authored inline SVG: no external assets, no network, no licence issues.
  * Shared palette so every scene reads as one family.
  */
@@ -96,7 +96,7 @@ function ShieldMark({ x = 0, y = 0, s = 1, tone = C.blue, glyph = "check" }) {
 
 export function HeroFamily({ className = "", style }) {
   return (
-    <svg viewBox="0 0 520 300" className={className} style={style} role="img" aria-label="A family protected by SecureShield health cover">
+    <svg viewBox="0 0 520 300" className={className} style={style} role="img" aria-label="A family protected by Ek Insurance health cover">
       <Blob cx={260} cy={185} rx={245} ry={105} fill={C.blueWash} />
       {/* skyline */}
       <g opacity="0.55">
@@ -279,7 +279,7 @@ export function PolicyIssued({ className = "", style }) {
 
 export function AiAssistant({ className = "", style }) {
   return (
-    <svg viewBox="0 0 360 300" className={className} style={style} role="img" aria-label="SecureShield AI assistant">
+    <svg viewBox="0 0 360 300" className={className} style={style} role="img" aria-label="Ek Insurance AI assistant">
       <Blob cx={180} cy={168} rx={162} ry={116} fill={C.blueWash} />
       {/* antenna */}
       <line x1="180" y1="62" x2="180" y2="40" stroke={C.blue} strokeWidth="4" strokeLinecap="round" />

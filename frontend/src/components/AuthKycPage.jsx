@@ -10,7 +10,7 @@ const DEMO_ACCOUNTS = [
   { label: "Sunil Pawar (Claims Officer ≤₹1L)", email: "sunil.pawar@ekinsurance.example", role: "Officer" },
   { label: "Rahul Verma (Sr. Claims Manager)", email: "rahul.verma@ekinsurance.example", role: "Manager" },
   { label: "Meena Iyer (Underwriter)", email: "meena.iyer@ekinsurance.example", role: "Underwriter" },
-  { label: "SecureShield Admin", email: "admin@ekinsurance.example", role: "Admin" },
+  { label: "Ek Insurance Admin", email: "admin@ekinsurance.example", role: "Admin" },
 ];
 
 export default function AuthKycPage({ initialMode = "login", onAuthSuccess, onContinueToPlans }) {
@@ -138,7 +138,7 @@ export default function AuthKycPage({ initialMode = "login", onAuthSuccess, onCo
           <KycVerified style={{ width: "100%", maxWidth: 300, display: "block", margin: "-10px auto 2px" }} />
           <h2 style={{ margin: "0 0 6px", color: "var(--navy)" }}>KYC Verified</h2>
           <p style={{ color: "var(--muted)", margin: "0 0 22px" }}>
-            Your identity has been encrypted and verified on SecureShield.
+            Your identity has been encrypted and verified on Ek Insurance.
           </p>
 
           <div style={{ background: "#f8fafc", border: "1px solid var(--border)", borderRadius: 12, padding: 18, display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, marginBottom: 24, textAlign: "left" }}>
@@ -192,7 +192,7 @@ export default function AuthKycPage({ initialMode = "login", onAuthSuccess, onCo
         <div className="grid-2" style={{ alignItems: "start" }}>
           <form className="card" onSubmit={handleLogin}>
             <RegisterDesk style={{ width: "100%", maxWidth: 230, display: "block", margin: "-14px auto -4px" }} />
-            <h2 style={{ margin: "0 0 6px", color: "var(--navy)" }}>Sign In to SecureShield</h2>
+            <h2 style={{ margin: "0 0 6px", color: "var(--navy)" }}>Sign In to Ek Insurance</h2>
             <p style={{ margin: "0 0 18px", fontSize: 13.5, color: "var(--muted)" }}>
               Sign in with your registered email or mobile number.
             </p>
@@ -319,7 +319,7 @@ export default function AuthKycPage({ initialMode = "login", onAuthSuccess, onCo
           <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 8, fontSize: 13 }}>
             <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <input type="checkbox" checked={form.terms_accepted} onChange={(e) => setForm({ ...form, terms_accepted: e.target.checked })} />
-              I agree to the SecureShield Terms & Privacy Policy (required)
+              I agree to the Ek Insurance Terms & Privacy Policy (required)
             </label>
             <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <input type="checkbox" checked={form.kyc_consent} onChange={(e) => setForm({ ...form, kyc_consent: e.target.checked })} />
